@@ -95,7 +95,7 @@ async function initialize() {
       locale: voice.locale || null
     }));
 
-    reportProgress('Kokoro listo · Dora + Alex en español', 100);
+    reportProgress('Kokoro listo · catálogo completo de voces disponible', 100);
     self.postMessage({
       type: 'ready',
       engine: 'Kokoro-82M',
