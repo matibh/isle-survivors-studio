@@ -3362,7 +3362,7 @@ function failKokoroWorker(error) {
 
 function ensureKokoroWorker() {
   if (!kokoroWorker) {
-    kokoroWorker = new Worker('/kokoro-worker.js?v=kokoro-82m-20261203', { type: 'module' });
+    kokoroWorker = new Worker('/kokoro-worker.js?v=kokoro-82m-20261203-modulefactory-fix', { type: 'module' });
     kokoroWorker.onmessage = (event) => {
       const data = event.data || {};
       if (data.type === 'progress') {

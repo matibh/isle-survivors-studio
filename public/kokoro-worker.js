@@ -15,6 +15,40 @@ function reportProgress(label, percent) {
   self.postMessage({ type: 'progress', label, percent });
 }
 
+// MediaPipe's WASM loader normally relies on importScripts(). That API is
+// unavailable inside a module worker, so preload the generated loader as an
+// ES module and expose its factory on the worker global before creating TTS.
+async function prepareAudioFileset() {
+  const resolved = await FilesetResolver.forAudioTasks(WASM_URL);
+  const loaderPath = resolved.wasmLoaderPath;
+
+  if (typeof self.ModuleFactory !== 'function') {
+    if (!loaderPath) {
+      throw new Error('MediaPipe no entregó la ruta del cargador WebAssembly (wasmLoaderPath).');
+    }
+
+    reportProgress('Preparando runtime WebAssembly de MediaPipe…', 8);
+    const loaderModule = await import(loaderPath);
+    const factory = loaderModule.ModuleFactory ||
+      loaderModule.default?.ModuleFactory ||
+      (typeof loaderModule.default === 'function' ? loaderModule.default : null);
+
+    if (typeof factory === 'function') {
+      self.ModuleFactory = factory;
+    }
+  }
+
+  if (typeof self.ModuleFactory !== 'function') {
+    throw new Error('MediaPipe no pudo registrar ModuleFactory. No se pudo iniciar el runtime WebAssembly.');
+  }
+
+  // The factory is now present on the worker global. Removing this path stops
+  // MediaPipe from trying to load the same script through importScripts().
+  const fileset = { ...resolved };
+  delete fileset.wasmLoaderPath;
+  return fileset;
+}
+
 async function createEngine(audioFileset, modelUrl, delegate) {
   return TextToSpeech.createFromOptions(audioFileset, {
     baseOptions: {
@@ -33,9 +67,9 @@ async function initialize() {
 
   initPromise = (async () => {
     reportProgress('Preparando el motor neural Kokoro…', 3);
-    const audioFileset = await FilesetResolver.forAudioTasks(WASM_URL);
+    const audioFileset = await prepareAudioFileset();
 
-    reportProgress('Descargando Kokoro · voz española · 295 MB (primera vez)…', 12);
+    reportProgress('Descargando modelo Kokoro · aprox. 295 MB la primera vez…', 12);
     // MediaPipe's GPU delegate uses CPU fallback for the neural vocoder when
     // WebGPU is unavailable, so one official model bundle supports both paths.
     tts = await createEngine(audioFileset, KOKORO_MODEL_URL, 'GPU');
