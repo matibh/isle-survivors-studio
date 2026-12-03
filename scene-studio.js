@@ -3379,7 +3379,7 @@ function ensureKokoroWorker() {
         kokoroReadyResolve?.(data);
         kokoroReadyResolve = null;
         kokoroReadyReject = null;
-        const backend = data.backend === 'GPU' ? 'GPU' : 'CPU';
+        const backend = data.backend || 'GPU con fallback CPU';
         if (ui.ttsNarrationStatus) ui.ttsNarrationStatus.textContent = 'Kokoro listo · Dora (español) · aceleración ' + backend + '.';
         if (state.audioGenerating && !state.playing && ui.play) ui.play.textContent = 'Kokoro listo · generando narración…';
         if (state.audioGenerating && !state.playing && ui.previewAudioStatus) ui.previewAudioStatus.textContent = 'Voz neural Kokoro lista · ahora se sintetizan las frases.';
