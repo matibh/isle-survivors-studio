@@ -146,10 +146,6 @@
                 <label>Texto principal<input id="sceneTitleInput" type="text" maxlength="100" placeholder="Título en pantalla"></label>
                 <label>Texto secundario<textarea id="sceneSubtitleInput" rows="2" maxlength="220" placeholder="Contexto, fecha o explicación breve"></textarea></label>
                 <label>Voz principal de esta escena<select id="sceneVoiceSpeakerInput"><option value="female">Exploradora</option><option value="male">Explorador</option></select></label>
-                <div class="scene-form-grid">
-                  <label>Voz de la exploradora<select id="sceneFemaleVoiceInput"><option value="ef_dora">Dora · ef_dora</option></select></label>
-                  <label>Voz del explorador<select id="sceneMaleVoiceInput"><option value="em_alex">Alex · em_alex</option></select></label>
-                </div>
                 <label>Diálogo de personajes<textarea id="sceneVoiceTextInput" rows="4" maxlength="1800" placeholder="HOMBRE: ¿Estás bien?&#10;MUJER: Sí, no fue nada."></textarea></label>
                 <small class="scene-field-hint">Podés asignar una voz a toda la escena o alternar por línea con HOMBRE: y MUJER:. No hay narradora en off.</small>
                 <label>Subtítulos sincronizados<textarea id="sceneCaptionsInput" rows="4" placeholder="0.0 | 2.4 | Texto del subtítulo&#10;2.4 | 4.8 | Siguiente frase"></textarea></label>
@@ -170,8 +166,28 @@
               </div>
             </section>
             <section class="scene-audio-panel">
-              <div class="scene-inspector-head"><div><span class="scene-rail-kicker">TEXT TO SPEECH · TTS</span><strong>Voces de los protagonistas y música</strong></div><span class="scene-audio-note">KOKORO · CATÁLOGO COMPLETO · 54 VOCES</span></div>
-              <p class="tts-description">Explorá las 54 voces de Kokoro. Elegí voces femeninas y masculinas por separado; podés probar idiomas distintos con el mismo diálogo. Cada voz conserva su idioma original, así que el español puede sonar con acento fuerte o pronunciarse incorrectamente en voces de otros idiomas.</p>
+              <div class="scene-inspector-head"><div><span class="scene-rail-kicker">TEXT TO SPEECH · TTS</span><strong>Voces de los protagonistas y música</strong></div><span class="scene-audio-note">KOKORO · 3 VOCES EN ESPAÑOL</span></div>
+              <p class="tts-description">Elegí las voces en español para cada protagonista. Los cambios se guardan en la escena seleccionada y se usan al generar la muestra y la narración completa.</p>
+              <div class="tts-voice-picker">
+                <div class="tts-voice-picker-heading">
+                  <strong>ELEGÍ LAS VOCES · ESPAÑOL</strong>
+                  <span>Solo voces entrenadas para español</span>
+                </div>
+                <div class="tts-voice-picker-grid">
+                  <label>♀ VOZ FEMENINA · EXPLORADORA
+                    <select id="sceneFemaleVoiceInput" aria-label="Voz femenina en español">
+                      <option value="ef_dora">Dora · Femenina</option>
+                    </select>
+                  </label>
+                  <label>♂ VOZ MASCULINA · EXPLORADOR
+                    <select id="sceneMaleVoiceInput" aria-label="Voz masculina en español">
+                      <option value="em_alex">Alex · Masculina</option>
+                      <option value="em_santa">Santa · Masculina</option>
+                    </select>
+                  </label>
+                </div>
+                <small>Exploradora: Dora. Explorador: Alex o Santa. Probá cada combinación con el botón de muestra.</small>
+              </div>
               <div class="tts-actions">
                 <button type="button" id="testTtsBtn" class="studio-secondary">▶ Generar muestra TTS</button>
                 <button type="button" id="regenerateNarrationBtn" class="studio-secondary">↻ Generar voz completa</button>

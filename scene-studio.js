@@ -548,8 +548,8 @@ function normalizeProject(input) {
     title: String(scene.title || ('Escena ' + (index + 1))).slice(0, 100),
     voiceText: String(scene.voiceText || '').slice(0, 1800),
     voiceSpeaker: scene.voiceSpeaker === 'male' ? 'male' : 'female',
-    femaleVoiceId: /^[a-z]f_[a-z0-9]+$/.test(scene.femaleVoiceId || '') ? scene.femaleVoiceId : 'ef_dora',
-    maleVoiceId: /^[a-z]m_[a-z0-9]+$/.test(scene.maleVoiceId || '') ? scene.maleVoiceId : 'em_alex',
+    femaleVoiceId: 'ef_dora',
+    maleVoiceId: ['em_alex', 'em_santa'].includes(scene.maleVoiceId) ? scene.maleVoiceId : 'em_alex',
     subtitle: String(scene.subtitle || '').slice(0, 220),
     highlight: String(scene.highlight || '').slice(0, 60),
     kicker: String(scene.kicker || '').slice(0, 50),
@@ -3680,7 +3680,7 @@ const KOKORO_ALLOWED_VOICE_IDS = new Set(KOKORO_VOICE_CATALOG.map((voice) => voi
 const KOKORO_SPEAKER_NAMES = { female: 'Exploradora', male: 'Explorador' };
 function getSceneVoiceId(scene, speaker) {
   const selected = speaker === 'male' ? scene?.maleVoiceId : scene?.femaleVoiceId;
-  const voice = KOKORO_VOICE_CATALOG.find((entry) => entry.id === selected && entry.gender === speaker);
+  const voice = KOKORO_VOICE_CATALOG.find((entry) => entry.id === selected && entry.gender === speaker && entry.locale === 'Español');
   return voice?.id || KOKORO_VOICE_IDS[speaker] || KOKORO_VOICE_IDS.female;
 }
 function populateKokoroVoiceSelectors(runtimeVoices = []) {
@@ -3695,7 +3695,7 @@ function populateKokoroVoiceSelectors(runtimeVoices = []) {
     select.replaceChildren();
     let group = null;
     let activeLocale = '';
-    for (const voice of KOKORO_VOICE_CATALOG.filter((entry) => entry.gender === gender && (!hasRuntimeList || runtimeIds.has(entry.id)))) {
+    for (const voice of KOKORO_VOICE_CATALOG.filter((entry) => entry.locale === 'Español' && entry.gender === gender && (!hasRuntimeList || runtimeIds.has(entry.id)))) {
       if (voice.locale !== activeLocale) {
         activeLocale = voice.locale;
         group = document.createElement('optgroup');
@@ -3764,7 +3764,7 @@ function ensureKokoroWorker() {
         kokoroReadyReject = null;
         populateKokoroVoiceSelectors(data.voices || []);
         const backend = data.backend || 'GPU con fallback CPU';
-        if (ui.ttsNarrationStatus) ui.ttsNarrationStatus.textContent = 'Kokoro listo · ' + (data.voices?.length || KOKORO_VOICE_CATALOG.length) + ' voces · aceleración ' + backend + '.';
+        if (ui.ttsNarrationStatus) ui.ttsNarrationStatus.textContent = 'Kokoro listo · 3 voces en español · aceleración ' + backend + '.';
         if (state.audioGenerating && !state.playing && ui.play) ui.play.textContent = 'Kokoro listo · generando narración…';
         if (state.audioGenerating && !state.playing && ui.previewAudioStatus) ui.previewAudioStatus.textContent = 'Voz neural Kokoro lista · ahora se sintetizan las frases.';
         return;
@@ -3900,7 +3900,7 @@ function openNarrationCache() {
 async function narrationCacheKeyForProject(project) {
   if (!window.crypto?.subtle || !window.TextEncoder) return '';
   const signature = {
-    engine: 'kokoro-82m-dialogue-v4-all-voices',
+    engine: 'kokoro-82m-dialogue-v5-spanish-voices-only',
     scenes: (project?.scenes || []).map((scene) => ({
       id: String(scene.id || ''),
       text: String(scene.voiceText || '').trim(),
@@ -3911,7 +3911,7 @@ async function narrationCacheKeyForProject(project) {
     }))
   };
   const digest = await window.crypto.subtle.digest('SHA-256', new TextEncoder().encode(JSON.stringify(signature)));
-  return 'kokoro-82m-dialogue-v4-all-voices:' + Array.from(new Uint8Array(digest), (byte) => byte.toString(16).padStart(2, '0')).join('');
+  return 'kokoro-82m-dialogue-v5-spanish-voices-only:' + Array.from(new Uint8Array(digest), (byte) => byte.toString(16).padStart(2, '0')).join('');
 }
 
 async function readNarrationCache(key) {
