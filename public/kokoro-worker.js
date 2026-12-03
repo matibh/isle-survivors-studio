@@ -4,8 +4,7 @@ import {
 } from 'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-audio@1.2.3/audio_bundle.mjs';
 
 const WASM_URL = 'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-audio@1.2.3/wasm';
-const GPU_MODEL_URL = 'https://huggingface.co/litert-community/Kokoro-82M/resolve/main/kokoro_int8_gpu_fp16.litertlm';
-const CPU_MODEL_URL = 'https://huggingface.co/litert-community/Kokoro-82M/resolve/main/kokoro_int8_fp16.litertlm';
+const KOKORO_MODEL_URL = 'https://huggingface.co/litert-community/Kokoro-82M/resolve/main/kokoro_int8_gpu_fp16.litertlm';
 const DEFAULT_VOICE = 'ef_dora';
 
 let tts = null;
@@ -36,30 +35,11 @@ async function initialize() {
     reportProgress('Preparando el motor neural Kokoro…', 3);
     const audioFileset = await FilesetResolver.forAudioTasks(WASM_URL);
 
-    let adapterAvailable = false;
-    try {
-      adapterAvailable = Boolean(self.navigator?.gpu && await self.navigator.gpu.requestAdapter());
-    } catch {
-      adapterAvailable = false;
-    }
-
-    if (adapterAvailable) {
-      reportProgress('Descargando Kokoro · modelo español · 295 MB (primera vez)…', 12);
-      try {
-        tts = await createEngine(audioFileset, GPU_MODEL_URL, 'GPU');
-        activeBackend = 'GPU';
-      } catch (gpuError) {
-        reportProgress('La aceleración gráfica no está disponible; usando el modelo CPU…', 18);
-        console.warn('[Kokoro TTS] GPU initialization failed; retrying on CPU.', gpuError);
-        tts?.close?.();
-        tts = await createEngine(audioFileset, CPU_MODEL_URL, 'CPU');
-        activeBackend = 'CPU';
-      }
-    } else {
-      reportProgress('Descargando Kokoro · modelo CPU · 295 MB (primera vez)…', 12);
-      tts = await createEngine(audioFileset, CPU_MODEL_URL, 'CPU');
-      activeBackend = 'CPU';
-    }
+    reportProgress('Descargando Kokoro · voz española · 295 MB (primera vez)…', 12);
+    // MediaPipe's GPU delegate uses CPU fallback for the neural vocoder when
+    // WebGPU is unavailable, so one official model bundle supports both paths.
+    tts = await createEngine(audioFileset, KOKORO_MODEL_URL, 'GPU');
+    activeBackend = 'GPU con fallback automático a CPU';
 
     const voices = await tts.listVoices();
     const spanishVoices = voices
