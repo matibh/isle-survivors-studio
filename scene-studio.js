@@ -1289,7 +1289,7 @@ function buildThreeWorld(sceneData) {
   const scene = new THREE.Scene();
   scene.background = new THREE.Color(background);
   scene.fog = isKitchenFoodScene ? new THREE.Fog('#eee9df', 30, 70) : new THREE.Fog(background, 16, 48);
-  const camera = new THREE.PerspectiveCamera(isKitchenFoodScene ? 37 : 42, W / H, .1, 120);
+  const camera = new THREE.PerspectiveCamera(isKitchenFoodScene ? 37 : (preset === 'isle-practice' ? 37 : 42), W / H, .1, 120);
   const cameraBase = isKitchenFoodScene ? { x: .6, y: 5.2, z: 15.8 } : { x: 10, y: 10, z: 16 };
   const cameraTarget = isKitchenFoodScene ? { x: 0, y: 2.65, z: 0 } : { x: 0, y: 1.4, z: 0 };
   const hemisphere = new THREE.HemisphereLight(isKitchenFoodScene ? 0xffe2c2 : 0xc7dcff, isKitchenFoodScene ? 0x78604e : 0x2d3340, isKitchenFoodScene ? 2.05 : 2);
@@ -2022,18 +2022,18 @@ function buildThreeWorld(sceneData) {
     cameraTarget.x = 0; cameraTarget.y = 2; cameraTarget.z = -1;
   } else if (preset === 'isle-practice') {
     // Tropical training island: irregular shoreline, layered sand/grass terrain and a clear combat arena.
-    scene.background = new THREE.Color('#8bc8d7');
-    scene.fog = new THREE.Fog('#8bc8d7', 28, 76);
+    scene.background = new THREE.Color('#63c4e9');
+    scene.fog = new THREE.Fog('#63c4e9', 34, 92);
 
-    const ocean = makePlane('#287f91', 110, 110, -1.88);
-    ocean.material.color.set('#287f91');
-    ocean.material.roughness = .34;
-    ocean.material.metalness = .08;
+    const ocean = makePlane('#087f98', 110, 110, -1.88);
+    ocean.material.color.set('#087f98');
+    ocean.material.roughness = .28;
+    ocean.material.metalness = .12;
 
     // Submerged rocky foundation gives the island a real shoreline instead of a flat disc.
     const islandBase = new THREE.Mesh(
       new THREE.CylinderGeometry(13.45, 12.25, 1.42, 112, 1, false),
-      physical('#655b4b', .96)
+      physical('#514d43', .94)
     );
     islandBase.position.y = -.78;
     group.add(islandBase);
@@ -2047,9 +2047,9 @@ function buildThreeWorld(sceneData) {
     const centerColor = new THREE.Color('#5f8e4d');
     colors.push(centerColor.r, centerColor.g, centerColor.b);
     const ringStarts = [];
-    const grassDeep = new THREE.Color('#4f7f43');
-    const grassLight = new THREE.Color('#6f9850');
-    const sandColor = new THREE.Color('#d9c18c');
+    const grassDeep = new THREE.Color('#3d873d');
+    const grassLight = new THREE.Color('#63a94a');
+    const sandColor = new THREE.Color('#f0ce83');
     for (let ringIndex = 0; ringIndex < terrainRings.length; ringIndex++) {
       const radiusFactor = terrainRings[ringIndex];
       ringStarts.push(1 + ringIndex * segments);
@@ -2108,7 +2108,7 @@ function buildThreeWorld(sceneData) {
     // A soft foam line and shallow turquoise wave bands break up the ocean surface.
     const foam = new THREE.Mesh(
       new THREE.TorusGeometry(14.05, .105, 8, 160),
-      new THREE.MeshBasicMaterial({ color: '#d8f1df', transparent: true, opacity: .56 })
+      new THREE.MeshBasicMaterial({ color: '#e4fff2', transparent: true, opacity: .62 })
     );
     foam.rotation.x = -Math.PI / 2;
     foam.position.y = -1.60;
@@ -2148,7 +2148,7 @@ function buildThreeWorld(sceneData) {
     // Arena: worn earth, a low stone perimeter and subtle training markings.
     const arena = new THREE.Mesh(
       new THREE.CircleGeometry(5.72, 96),
-      physical('#8d805e', .98)
+      physical('#a08a58', .98)
     );
     arena.rotation.x = -Math.PI / 2;
     arena.position.set(0, .065, .22);
@@ -2193,9 +2193,9 @@ function buildThreeWorld(sceneData) {
       return g;
     })();
     const leafMaterials = [
-      physical('#286b43', .82, 0, { side: THREE.DoubleSide }),
-      physical('#347c49', .84, 0, { side: THREE.DoubleSide }),
-      physical('#4b9254', .86, 0, { side: THREE.DoubleSide })
+      physical('#16733d', .82, 0, { side: THREE.DoubleSide }),
+      physical('#238b43', .84, 0, { side: THREE.DoubleSide }),
+      physical('#3d9b49', .86, 0, { side: THREE.DoubleSide })
     ];
     const addPalm = (x, z, size, lean = 0) => {
       const trunkPoints = [
@@ -2262,22 +2262,22 @@ function buildThreeWorld(sceneData) {
       group.add(coconuts);
     };
     [
-      [-10.6,-7.4,1.08,.7],[-7.8,-11.4,.93,-.45],[-1.4,-12.0,1.08,.2],
-      [6.3,-10.6,1.0,-.55],[10.5,-5.8,.98,.35],[11.0,4.0,1.02,-.45],
-      [7.5,9.6,.91,.3],[-7.6,9.4,.96,-.35],[-11.3,2.3,1.0,.5]
+      [-5.8,-6.2,1.34,.7],[-2.5,-8.4,1.22,-.45],[3.5,-7.4,1.36,.25],
+      [6.7,-3.6,1.22,-.55],[6.5,4.1,1.16,.35],[3.8,7.1,1.08,-.45],
+      [-4.2,7.0,1.12,.3],[-6.8,2.2,1.24,-.35],[-7.1,-1.8,1.18,.5]
     ].forEach(([x,z,size,lean]) => addPalm(x,z,size,lean));
 
     // Ferns, broad-leaf shrubs and small flowering plants fill the spaces between palms.
-    for (let i = 0; i < 26; i++) {
+    for (let i = 0; i < 20; i++) {
       const angle = i * 2.399;
-      const radius = 7.1 + (i % 5) * .83;
+      const radius = 5.8 + (i % 5) * .73;
       const x = Math.cos(angle) * radius, z = Math.sin(angle) * radius;
       for (let leaf = 0; leaf < 3; leaf++) {
         const frond = new THREE.Mesh(
-          new THREE.ConeGeometry(.16, .88 + (leaf % 2) * .18, 5),
-          physical(leaf % 2 ? '#4b884c' : '#6b9b50', .92)
+          new THREE.ConeGeometry(.19, 1.18 + (leaf % 2) * .20, 5),
+          physical(leaf % 2 ? '#258846' : '#5eaa49', .92)
         );
-        frond.position.set(x + Math.cos(leaf * 2.1) * .18, .40, z + Math.sin(leaf * 2.1) * .18);
+        frond.position.set(x + Math.cos(leaf * 2.1) * .22, .57, z + Math.sin(leaf * 2.1) * .22);
         frond.rotation.z = Math.cos(leaf * 2.1) * .36;
         frond.rotation.x = Math.sin(leaf * 2.1) * .36;
         group.add(frond);
@@ -2384,11 +2384,11 @@ function buildThreeWorld(sceneData) {
       group.add(rail);
     }
 
-    cameraBase.x = 7.7;
-    cameraBase.y = 7.6;
-    cameraBase.z = 19.2;
+    cameraBase.x = 4.9;
+    cameraBase.y = 4.85;
+    cameraBase.z = 12.9;
     cameraTarget.x = 0;
-    cameraTarget.y = 1.2;
+    cameraTarget.y = 1.35;
     cameraTarget.z = .15;
 } else if (preset === 'floating-cubes') {
     makePlane('#141d2d', 38, 38, -1);
@@ -2421,6 +2421,11 @@ function buildThreeWorld(sceneData) {
   let projectile = null;
   if (preset === 'isle-practice') {
     const beat = sceneData.isleBeat || 'overview';
+    if (beat === 'overview') { cameraBase.x = 4.5; cameraBase.y = 5.35; cameraBase.z = 14.2; }
+    if (beat === 'hero-walk') { cameraBase.x = 4.3; cameraBase.y = 4.65; cameraBase.z = 12.8; }
+    if (beat === 'archer-reveal' || beat === 'archer-shot') { cameraBase.x = 5.0; cameraBase.y = 4.55; cameraBase.z = 12.3; }
+    if (beat === 'hero-dodge' || beat === 'hero-counter') { cameraBase.x = 4.65; cameraBase.y = 4.45; cameraBase.z = 12.1; }
+    if (beat === 'final') { cameraBase.x = 5.4; cameraBase.y = 5.05; cameraBase.z = 13.8; }
     const clips = {
       overview: ['idle','idle'],
       'hero-walk': ['walk','idle'],
@@ -2505,12 +2510,12 @@ function renderThree(sceneData, localTime) {
     cameraZ = target.z + dz * (1.25 - .25 * ease);
     cameraY = base.y + 2.6 * (1 - ease);
   } else if (motion === 'orbit') {
-    const angle = baseAngle + t * (popcornPreset ? .26 : 1.12);
+    const angle = baseAngle + t * (popcornPreset ? .26 : (sceneData.preset === 'isle-practice' ? .20 : 1.12));
     cameraX = target.x + Math.sin(angle) * radius;
     cameraZ = target.z + Math.cos(angle) * radius;
     cameraY = base.y + Math.sin(t * Math.PI * 2) * .55;
   } else if (motion === 'orbit-fast') {
-    const angle = baseAngle + t * (popcornPreset ? .42 : 1.82);
+    const angle = baseAngle + t * (popcornPreset ? .42 : (sceneData.preset === 'isle-practice' ? .32 : 1.82));
     cameraX = target.x + Math.sin(angle) * radius;
     cameraZ = target.z + Math.cos(angle) * radius;
     cameraY = base.y + Math.sin(t * Math.PI * 2) * .8;
@@ -2519,9 +2524,9 @@ function renderThree(sceneData, localTime) {
     cameraY = base.y - .7 * ease;
     cameraZ = target.z + dz * (1 - .42 * ease);
   } else if (motion === 'tracking') {
-    cameraX = base.x + Math.sin(t * Math.PI * 1.35) * 2.3;
-    cameraY = base.y + Math.sin(t * Math.PI * 2) * .55;
-    cameraZ = base.z - 2.4 * ease;
+    cameraX = base.x + Math.sin(t * Math.PI * 1.35) * (sceneData.preset === 'isle-practice' ? .72 : 2.3);
+    cameraY = base.y + Math.sin(t * Math.PI * 2) * .42;
+    cameraZ = base.z - (sceneData.preset === 'isle-practice' ? .85 : 2.4) * ease;
   } else if (motion === 'crane-up') {
     cameraX = base.x * (1 - .12 * ease);
     cameraY = base.y + 3.0 * ease;
