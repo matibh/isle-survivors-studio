@@ -15,11 +15,11 @@ function reportProgress(label, percent) {
   self.postMessage({ type: 'progress', label, percent });
 }
 
-// MediaPipe's WASM loader normally relies on importScripts(). That API is
-// unavailable inside a module worker, so preload the generated loader as an
-// ES module and expose its factory on the worker global before creating TTS.
+// Ask MediaPipe for its ES-module WASM fileset (the default fileset is the
+// classic importScripts variant and is incompatible with this module worker).
+// Preload that module so ModuleFactory is present before TextToSpeech starts.
 async function prepareAudioFileset() {
-  const resolved = await FilesetResolver.forAudioTasks(WASM_URL);
+  const resolved = await FilesetResolver.forAudioTasks(WASM_URL, true);
   const loaderPath = resolved.wasmLoaderPath;
 
   if (typeof self.ModuleFactory !== 'function') {
