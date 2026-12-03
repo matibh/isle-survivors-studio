@@ -4083,6 +4083,90 @@ function ensureMusicTrack() {
   ui.musicLabel.textContent = 'Banda sonora original · generada';
 }
 
+
+const TTS_LAB_STORAGE_KEY = 'isle-survivors-tts-voice-profiles-v1';
+const TTS_LAB_DEFAULTS = { rate: 1, tone: 0, volume: 100, compression: 25 };
+const TTS_LAB_NAMES = { ef_dora: 'Dora', em_alex: 'Alex', em_santa: 'Santa' };
+function readTtsLabProfiles() {
+  try { return JSON.parse(localStorage.getItem(TTS_LAB_STORAGE_KEY) || '{}'); } catch { return {}; }
+}
+function saveTtsLabProfile(voiceId, profile) {
+  const profiles = readTtsLabProfiles(); profiles[voiceId] = profile;
+  try { localStorage.setItem(TTS_LAB_STORAGE_KEY, JSON.stringify(profiles)); } catch {}
+}
+function updateTtsLabLabels(card) {
+  const profile = {};
+  card.querySelectorAll('[data-setting]').forEach((input) => {
+    const key = input.dataset.setting, value = Number(input.value); profile[key] = value;
+    const output = card.querySelector('[data-value="' + key + '"]');
+    if (!output) return;
+    if (key === 'rate') output.textContent = value.toFixed(2) + '×';
+    else if (key === 'volume') output.textContent = Math.round(value) + '%';
+    else if (key === 'tone') output.textContent = value < -.1 ? 'Cálido' : value > .1 ? 'Brillante' : 'Neutro';
+    else output.textContent = value < 20 ? 'Suave' : value < 65 ? 'Medio' : 'Fuerte';
+  });
+  saveTtsLabProfile(card.dataset.voiceCard, profile);
+}
+function applyTtsLabProcessing(input, sampleRate, profile) {
+  const rate = Math.max(.82, Math.min(1.22, Number(profile.rate) || 1));
+  const output = new Float32Array(Math.max(1, Math.floor(input.length / rate)));
+  for (let i = 0; i < output.length; i++) {
+    const position = i * rate, left = Math.floor(position), fraction = position - left;
+    const a = input[Math.min(left, input.length - 1)] || 0, b = input[Math.min(left + 1, input.length - 1)] || 0;
+    output[i] = a + (b - a) * fraction;
+  }
+  const tone = Math.max(-1, Math.min(1, Number(profile.tone) || 0));
+  const volume = Math.max(.5, Math.min(1.3, (Number(profile.volume) || 100) / 100));
+  const compression = Math.max(0, Math.min(1, (Number(profile.compression) || 0) / 100));
+  const cutoff = tone < 0 ? 10500 - Math.abs(tone) * 7200 : 10500;
+  const rc = 1 / (2 * Math.PI * Math.max(1200, cutoff)), alpha = (1 / sampleRate) / (rc + 1 / sampleRate);
+  let filtered = 0, peak = 0;
+  for (let i = 0; i < output.length; i++) {
+    filtered += alpha * (output[i] - filtered);
+    let sample = tone < 0 ? filtered : output[i] + (output[i] - filtered) * tone * .45;
+    sample *= volume;
+    if (compression > 0) { const drive = 1 + compression * 5; sample = Math.tanh(sample * drive) / Math.tanh(drive); }
+    output[i] = sample; peak = Math.max(peak, Math.abs(sample));
+  }
+  if (peak > .99) { const gain = .99 / peak; for (let i = 0; i < output.length; i++) output[i] *= gain; }
+  return output;
+}
+function initTtsVoiceLab() {
+  document.querySelectorAll('[data-voice-card]').forEach((card) => {
+    const voiceId = card.dataset.voiceCard, saved = { ...TTS_LAB_DEFAULTS, ...(readTtsLabProfiles()[voiceId] || {}) };
+    card.querySelectorAll('[data-setting]').forEach((input) => {
+      input.value = String(saved[input.dataset.setting]);
+      input.addEventListener('input', () => updateTtsLabLabels(card));
+    });
+    updateTtsLabLabels(card);
+    const button = card.querySelector('[data-generate-voice]');
+    button.addEventListener('click', async () => {
+      const phrase = String($('ttsLabText')?.value || '').trim(), statusEl = card.querySelector('[data-status]');
+      const player = card.querySelector('[data-player]'), download = card.querySelector('[data-download]');
+      if (!phrase) { statusEl.textContent = 'Escribí un texto para generar la muestra.'; return; }
+      button.disabled = true; button.textContent = 'Generando audio…';
+      statusEl.textContent = 'Preparando motor Kokoro…';
+      try {
+        const pipeline = await getSpanishTtsPipeline();
+        statusEl.textContent = 'Sintetizando ' + TTS_LAB_NAMES[voiceId] + '…';
+        const result = await pipeline(phrase, voiceId);
+        const source = result.audio instanceof Float32Array ? result.audio : Float32Array.from(result.audio || []);
+        const sampleRate = Number(result.sampling_rate) || 24000, profile = { ...TTS_LAB_DEFAULTS };
+        card.querySelectorAll('[data-setting]').forEach((input) => { profile[input.dataset.setting] = Number(input.value); });
+        const processed = applyTtsLabProcessing(source, sampleRate, profile), blob = encodeMonoWav(processed, sampleRate);
+        if (player.src.startsWith('blob:')) URL.revokeObjectURL(player.src);
+        const url = URL.createObjectURL(blob); player.src = url; player.classList.remove('hidden'); player.load();
+        download.href = url; download.download = 'kokoro-' + voiceId + '-es.wav'; download.classList.remove('hidden');
+        statusEl.textContent = 'Muestra lista · ' + Math.round(blob.size / 1024) + ' KB · escuchá o descargá el WAV.';
+        download.textContent = '↓ Descargar ' + TTS_LAB_NAMES[voiceId] + '.wav';
+      } catch (error) {
+        console.error('[TTS voice lab]', voiceId, error); statusEl.textContent = 'Error: ' + (error.message || String(error));
+      } finally { button.disabled = false; button.textContent = '▶ Generar ' + TTS_LAB_NAMES[voiceId]; }
+    });
+  });
+}
+initTtsVoiceLab();
+
 async function generateTtsSample() {
   if (!state.project || state.audioGenerating) return;
   const scene = selectedScene();

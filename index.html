@@ -188,6 +188,35 @@
                 </div>
                 <small>Los dos selectores muestran las 3 voces oficiales de español: Dora (femenina), Alex y Santa (masculinas). Podés probar cualquiera en cada personaje.</small>
               </div>
+
+              <div class="tts-voice-lab" id="ttsVoiceLab">
+                <div class="tts-voice-lab-heading"><div><strong>LABORATORIO DE VOCES · ESPAÑOL</strong><p>Generá cada voz por separado, ajustá su sonido y descargá su WAV individual. Los perfiles se guardan en este navegador.</p></div></div>
+                <label class="tts-lab-script">TEXTO PARA COMPARAR LAS TRES VOCES<textarea id="ttsLabText" rows="2">No puedo creer que hayamos encontrado este lugar. ¿Escuchaste eso? Creo que alguien nos está siguiendo.</textarea></label>
+                <div class="tts-voice-lab-grid">
+                  <article class="tts-voice-card" data-voice-card="ef_dora"><header><div><strong>Dora</strong><span>Femenina · Español</span></div><b>EF</b></header>
+                    <label>Ritmo / tono <output data-value="rate">1.00×</output><input type="range" min="0.82" max="1.22" step="0.01" value="1" data-setting="rate"></label>
+                    <label>Color de voz <output data-value="tone">Neutro</output><input type="range" min="-1" max="1" step="0.05" value="0" data-setting="tone"></label>
+                    <label>Volumen <output data-value="volume">100%</output><input type="range" min="50" max="130" step="1" value="100" data-setting="volume"></label>
+                    <label>Compresión <output data-value="compression">Suave</output><input type="range" min="0" max="100" step="1" value="25" data-setting="compression"></label>
+                    <button type="button" class="studio-secondary" data-generate-voice>▶ Generar Dora</button><audio controls class="tts-lab-player hidden" data-player></audio><a class="tts-lab-download hidden" data-download>↓ Descargar Dora.wav</a><small data-status>Lista para generar una muestra independiente.</small>
+                  </article>
+                  <article class="tts-voice-card" data-voice-card="em_alex"><header><div><strong>Alex</strong><span>Masculina · Español</span></div><b>EM</b></header>
+                    <label>Ritmo / tono <output data-value="rate">1.00×</output><input type="range" min="0.82" max="1.22" step="0.01" value="1" data-setting="rate"></label>
+                    <label>Color de voz <output data-value="tone">Neutro</output><input type="range" min="-1" max="1" step="0.05" value="0" data-setting="tone"></label>
+                    <label>Volumen <output data-value="volume">100%</output><input type="range" min="50" max="130" step="1" value="100" data-setting="volume"></label>
+                    <label>Compresión <output data-value="compression">Suave</output><input type="range" min="0" max="100" step="1" value="25" data-setting="compression"></label>
+                    <button type="button" class="studio-secondary" data-generate-voice>▶ Generar Alex</button><audio controls class="tts-lab-player hidden" data-player></audio><a class="tts-lab-download hidden" data-download>↓ Descargar Alex.wav</a><small data-status>Lista para generar una muestra independiente.</small>
+                  </article>
+                  <article class="tts-voice-card" data-voice-card="em_santa"><header><div><strong>Santa</strong><span>Masculina · Español</span></div><b>EM</b></header>
+                    <label>Ritmo / tono <output data-value="rate">1.00×</output><input type="range" min="0.82" max="1.22" step="0.01" value="1" data-setting="rate"></label>
+                    <label>Color de voz <output data-value="tone">Neutro</output><input type="range" min="-1" max="1" step="0.05" value="0" data-setting="tone"></label>
+                    <label>Volumen <output data-value="volume">100%</output><input type="range" min="50" max="130" step="1" value="100" data-setting="volume"></label>
+                    <label>Compresión <output data-value="compression">Suave</output><input type="range" min="0" max="100" step="1" value="25" data-setting="compression"></label>
+                    <button type="button" class="studio-secondary" data-generate-voice>▶ Generar Santa</button><audio controls class="tts-lab-player hidden" data-player></audio><a class="tts-lab-download hidden" data-download>↓ Descargar Santa.wav</a><small data-status>Lista para generar una muestra independiente.</small>
+                  </article>
+                </div>
+                <small class="tts-lab-note">Ritmo/tono se ajustan juntos mediante remuestreo. Color, volumen y compresión son procesamiento posterior. Kokoro sigue generando la voz base localmente, sin APIs pagas.</small>
+              </div>
               <div class="tts-actions">
                 <button type="button" id="testTtsBtn" class="studio-secondary">▶ Generar muestra TTS</button>
                 <button type="button" id="regenerateNarrationBtn" class="studio-secondary">↻ Generar voz completa</button>
