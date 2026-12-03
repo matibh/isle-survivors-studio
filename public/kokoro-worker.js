@@ -89,13 +89,11 @@ async function initialize() {
       throw new Error('El modelo Kokoro no incluye las voces requeridas: ' + missing.join(', '));
     }
 
-    const spanishVoices = voices
-      .filter((voice) => String(voice.locale || '').toLowerCase().startsWith('es'))
-      .map((voice) => ({
-        voiceId: voice.voiceId,
-        displayName: voice.displayName,
-        locale: voice.locale
-      }));
+    const allVoices = voices.map((voice) => ({
+      voiceId: voice.voiceId,
+      displayName: voice.displayName || voice.voiceId,
+      locale: voice.locale || null
+    }));
 
     reportProgress('Kokoro listo · Dora + Alex en español', 100);
     self.postMessage({
@@ -104,7 +102,7 @@ async function initialize() {
       voiceId: DEFAULT_VOICE,
       backend: 'MediaPipe WASM modular',
       mediaPipeSource: runtime.source,
-      voices: spanishVoices
+      voices: allVoices
     });
     return tts;
   })();

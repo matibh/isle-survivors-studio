@@ -7,6 +7,332 @@ let spanishTtsPipeline = null;
 const $ = (id) => document.getElementById(id);
 const W = 1080;
 const H = 1920;
+const KOKORO_VOICE_CATALOG = [
+  {
+    "id": "af_alloy",
+    "name": "Alloy",
+    "locale": "English (US)",
+    "gender": "female"
+  },
+  {
+    "id": "af_aoede",
+    "name": "Aoede",
+    "locale": "English (US)",
+    "gender": "female"
+  },
+  {
+    "id": "af_bella",
+    "name": "Bella",
+    "locale": "English (US)",
+    "gender": "female"
+  },
+  {
+    "id": "af_heart",
+    "name": "Heart",
+    "locale": "English (US)",
+    "gender": "female"
+  },
+  {
+    "id": "af_jessica",
+    "name": "Jessica",
+    "locale": "English (US)",
+    "gender": "female"
+  },
+  {
+    "id": "af_kore",
+    "name": "Kore",
+    "locale": "English (US)",
+    "gender": "female"
+  },
+  {
+    "id": "af_nicole",
+    "name": "Nicole",
+    "locale": "English (US)",
+    "gender": "female"
+  },
+  {
+    "id": "af_nova",
+    "name": "Nova",
+    "locale": "English (US)",
+    "gender": "female"
+  },
+  {
+    "id": "af_river",
+    "name": "River",
+    "locale": "English (US)",
+    "gender": "female"
+  },
+  {
+    "id": "af_sarah",
+    "name": "Sarah",
+    "locale": "English (US)",
+    "gender": "female"
+  },
+  {
+    "id": "af_sky",
+    "name": "Sky",
+    "locale": "English (US)",
+    "gender": "female"
+  },
+  {
+    "id": "am_adam",
+    "name": "Adam",
+    "locale": "English (US)",
+    "gender": "male"
+  },
+  {
+    "id": "am_echo",
+    "name": "Echo",
+    "locale": "English (US)",
+    "gender": "male"
+  },
+  {
+    "id": "am_eric",
+    "name": "Eric",
+    "locale": "English (US)",
+    "gender": "male"
+  },
+  {
+    "id": "am_fenrir",
+    "name": "Fenrir",
+    "locale": "English (US)",
+    "gender": "male"
+  },
+  {
+    "id": "am_liam",
+    "name": "Liam",
+    "locale": "English (US)",
+    "gender": "male"
+  },
+  {
+    "id": "am_michael",
+    "name": "Michael",
+    "locale": "English (US)",
+    "gender": "male"
+  },
+  {
+    "id": "am_onyx",
+    "name": "Onyx",
+    "locale": "English (US)",
+    "gender": "male"
+  },
+  {
+    "id": "am_puck",
+    "name": "Puck",
+    "locale": "English (US)",
+    "gender": "male"
+  },
+  {
+    "id": "am_santa",
+    "name": "Santa",
+    "locale": "English (US)",
+    "gender": "male"
+  },
+  {
+    "id": "bf_alice",
+    "name": "Alice",
+    "locale": "English (UK)",
+    "gender": "female"
+  },
+  {
+    "id": "bf_emma",
+    "name": "Emma",
+    "locale": "English (UK)",
+    "gender": "female"
+  },
+  {
+    "id": "bf_isabella",
+    "name": "Isabella",
+    "locale": "English (UK)",
+    "gender": "female"
+  },
+  {
+    "id": "bf_lily",
+    "name": "Lily",
+    "locale": "English (UK)",
+    "gender": "female"
+  },
+  {
+    "id": "bm_daniel",
+    "name": "Daniel",
+    "locale": "English (UK)",
+    "gender": "male"
+  },
+  {
+    "id": "bm_fable",
+    "name": "Fable",
+    "locale": "English (UK)",
+    "gender": "male"
+  },
+  {
+    "id": "bm_george",
+    "name": "George",
+    "locale": "English (UK)",
+    "gender": "male"
+  },
+  {
+    "id": "bm_lewis",
+    "name": "Lewis",
+    "locale": "English (UK)",
+    "gender": "male"
+  },
+  {
+    "id": "ef_dora",
+    "name": "Dora",
+    "locale": "Español",
+    "gender": "female"
+  },
+  {
+    "id": "em_alex",
+    "name": "Alex",
+    "locale": "Español",
+    "gender": "male"
+  },
+  {
+    "id": "em_santa",
+    "name": "Santa",
+    "locale": "Español",
+    "gender": "male"
+  },
+  {
+    "id": "ff_siwis",
+    "name": "Siwis",
+    "locale": "Français",
+    "gender": "female"
+  },
+  {
+    "id": "hf_alpha",
+    "name": "Alpha",
+    "locale": "Hindi",
+    "gender": "female"
+  },
+  {
+    "id": "hf_beta",
+    "name": "Beta",
+    "locale": "Hindi",
+    "gender": "female"
+  },
+  {
+    "id": "hm_omega",
+    "name": "Omega",
+    "locale": "Hindi",
+    "gender": "male"
+  },
+  {
+    "id": "hm_psi",
+    "name": "Psi",
+    "locale": "Hindi",
+    "gender": "male"
+  },
+  {
+    "id": "if_sara",
+    "name": "Sara",
+    "locale": "Italiano",
+    "gender": "female"
+  },
+  {
+    "id": "im_nicola",
+    "name": "Nicola",
+    "locale": "Italiano",
+    "gender": "male"
+  },
+  {
+    "id": "jf_alpha",
+    "name": "Alpha",
+    "locale": "日本語",
+    "gender": "female"
+  },
+  {
+    "id": "jf_gongitsune",
+    "name": "Gongitsune",
+    "locale": "日本語",
+    "gender": "female"
+  },
+  {
+    "id": "jf_nezumi",
+    "name": "Nezumi",
+    "locale": "日本語",
+    "gender": "female"
+  },
+  {
+    "id": "jf_tebukuro",
+    "name": "Tebukuro",
+    "locale": "日本語",
+    "gender": "female"
+  },
+  {
+    "id": "jm_kumo",
+    "name": "Kumo",
+    "locale": "日本語",
+    "gender": "male"
+  },
+  {
+    "id": "pf_dora",
+    "name": "Dora",
+    "locale": "Português (Brasil)",
+    "gender": "female"
+  },
+  {
+    "id": "pm_alex",
+    "name": "Alex",
+    "locale": "Português (Brasil)",
+    "gender": "male"
+  },
+  {
+    "id": "pm_santa",
+    "name": "Santa",
+    "locale": "Português (Brasil)",
+    "gender": "male"
+  },
+  {
+    "id": "zf_xiaobei",
+    "name": "Xiaobei",
+    "locale": "中文（普通话）",
+    "gender": "female"
+  },
+  {
+    "id": "zf_xiaoni",
+    "name": "Xiaoni",
+    "locale": "中文（普通话）",
+    "gender": "female"
+  },
+  {
+    "id": "zf_xiaoxiao",
+    "name": "Xiaoxiao",
+    "locale": "中文（普通话）",
+    "gender": "female"
+  },
+  {
+    "id": "zf_xiaoyi",
+    "name": "Xiaoyi",
+    "locale": "中文（普通话）",
+    "gender": "female"
+  },
+  {
+    "id": "zm_yunjian",
+    "name": "Yunjian",
+    "locale": "中文（普通话）",
+    "gender": "male"
+  },
+  {
+    "id": "zm_yunxi",
+    "name": "Yunxi",
+    "locale": "中文（普通话）",
+    "gender": "male"
+  },
+  {
+    "id": "zm_yunxia",
+    "name": "Yunxia",
+    "locale": "中文（普通话）",
+    "gender": "male"
+  },
+  {
+    "id": "zm_yunyang",
+    "name": "Yunyang",
+    "locale": "中文（普通话）",
+    "gender": "male"
+  }
+];
 const state = {
   project: null,
   images: new Map(),
@@ -222,8 +548,8 @@ function normalizeProject(input) {
     title: String(scene.title || ('Escena ' + (index + 1))).slice(0, 100),
     voiceText: String(scene.voiceText || '').slice(0, 1800),
     voiceSpeaker: scene.voiceSpeaker === 'male' ? 'male' : 'female',
-    femaleVoiceId: scene.femaleVoiceId === 'ef_dora' ? 'ef_dora' : 'ef_dora',
-    maleVoiceId: ['em_alex', 'em_santa'].includes(scene.maleVoiceId) ? scene.maleVoiceId : 'em_alex',
+    femaleVoiceId: /^[a-z]f_[a-z0-9]+$/.test(scene.femaleVoiceId || '') ? scene.femaleVoiceId : 'ef_dora',
+    maleVoiceId: /^[a-z]m_[a-z0-9]+$/.test(scene.maleVoiceId || '') ? scene.maleVoiceId : 'em_alex',
     subtitle: String(scene.subtitle || '').slice(0, 220),
     highlight: String(scene.highlight || '').slice(0, 60),
     kicker: String(scene.kicker || '').slice(0, 50),
@@ -3349,13 +3675,46 @@ const kokoroPendingRequests = new Map();
 const KOKORO_INIT_TIMEOUT_MS = 600000;
 const KOKORO_REQUEST_TIMEOUT_MS = 150000;
 const KOKORO_VOICE_IDS = { female: 'ef_dora', male: 'em_alex' };
-const KOKORO_VOICE_NAMES = { ef_dora: 'Dora', em_alex: 'Alex', em_santa: 'Santa' };
-const KOKORO_ALLOWED_VOICE_IDS = new Set(['ef_dora', 'em_alex', 'em_santa']);
+const KOKORO_VOICE_NAMES = Object.fromEntries(KOKORO_VOICE_CATALOG.map((voice) => [voice.id, voice.name]));
+const KOKORO_ALLOWED_VOICE_IDS = new Set(KOKORO_VOICE_CATALOG.map((voice) => voice.id));
 const KOKORO_SPEAKER_NAMES = { female: 'Exploradora', male: 'Explorador' };
 function getSceneVoiceId(scene, speaker) {
   const selected = speaker === 'male' ? scene?.maleVoiceId : scene?.femaleVoiceId;
-  return KOKORO_ALLOWED_VOICE_IDS.has(selected) ? selected : KOKORO_VOICE_IDS[speaker] || KOKORO_VOICE_IDS.female;
+  const voice = KOKORO_VOICE_CATALOG.find((entry) => entry.id === selected && entry.gender === speaker);
+  return voice?.id || KOKORO_VOICE_IDS[speaker] || KOKORO_VOICE_IDS.female;
 }
+function populateKokoroVoiceSelectors(runtimeVoices = []) {
+  const runtimeIds = new Set(runtimeVoices.map((voice) => voice.voiceId).filter(Boolean));
+  const hasRuntimeList = runtimeIds.size > 0;
+  for (const [select, gender, fallback] of [
+    [ui.femaleVoice, 'female', 'ef_dora'],
+    [ui.maleVoice, 'male', 'em_alex']
+  ]) {
+    if (!select) continue;
+    const previous = select.value || fallback;
+    select.replaceChildren();
+    let group = null;
+    let activeLocale = '';
+    for (const voice of KOKORO_VOICE_CATALOG.filter((entry) => entry.gender === gender && (!hasRuntimeList || runtimeIds.has(entry.id)))) {
+      if (voice.locale !== activeLocale) {
+        activeLocale = voice.locale;
+        group = document.createElement('optgroup');
+        group.label = voice.locale;
+        select.appendChild(group);
+      }
+      const option = document.createElement('option');
+      option.value = voice.id;
+      const runtime = runtimeVoices.find((entry) => entry.voiceId === voice.id);
+      const displayName = runtime?.displayName || voice.name;
+      option.textContent = `${displayName} · ${voice.id}`;
+      option.title = `${displayName} — ${voice.locale} (${gender === 'female' ? 'femenina' : 'masculina'})`;
+      group.appendChild(option);
+    }
+    select.value = [...select.options].some((option) => option.value === previous) ? previous : fallback;
+  }
+}
+
+populateKokoroVoiceSelectors();
 
 function clearKokoroPendingTimer(pending) {
   if (pending?.timer) clearTimeout(pending.timer);
@@ -3379,7 +3738,7 @@ function failKokoroWorker(error) {
 
 function ensureKokoroWorker() {
   if (!kokoroWorker) {
-    kokoroWorker = new Worker('/kokoro-worker.js?v=kokoro-esm-worker-20261203b', { type: 'module' });
+    kokoroWorker = new Worker('/kokoro-worker.js?v=kokoro-esm-all-voices-20261203c', { type: 'module' });
     kokoroWorker.onmessage = (event) => {
       const data = event.data || {};
       if (data.type === 'progress') {
@@ -3403,8 +3762,9 @@ function ensureKokoroWorker() {
         kokoroReadyResolve?.(data);
         kokoroReadyResolve = null;
         kokoroReadyReject = null;
+        populateKokoroVoiceSelectors(data.voices || []);
         const backend = data.backend || 'GPU con fallback CPU';
-        if (ui.ttsNarrationStatus) ui.ttsNarrationStatus.textContent = 'Kokoro listo · Dora (español) · aceleración ' + backend + '.';
+        if (ui.ttsNarrationStatus) ui.ttsNarrationStatus.textContent = 'Kokoro listo · ' + (data.voices?.length || KOKORO_VOICE_CATALOG.length) + ' voces · aceleración ' + backend + '.';
         if (state.audioGenerating && !state.playing && ui.play) ui.play.textContent = 'Kokoro listo · generando narración…';
         if (state.audioGenerating && !state.playing && ui.previewAudioStatus) ui.previewAudioStatus.textContent = 'Voz neural Kokoro lista · ahora se sintetizan las frases.';
         return;
@@ -3540,7 +3900,7 @@ function openNarrationCache() {
 async function narrationCacheKeyForProject(project) {
   if (!window.crypto?.subtle || !window.TextEncoder) return '';
   const signature = {
-    engine: 'kokoro-82m-dialogue-v3-voice-choices',
+    engine: 'kokoro-82m-dialogue-v4-all-voices',
     scenes: (project?.scenes || []).map((scene) => ({
       id: String(scene.id || ''),
       text: String(scene.voiceText || '').trim(),
@@ -3551,7 +3911,7 @@ async function narrationCacheKeyForProject(project) {
     }))
   };
   const digest = await window.crypto.subtle.digest('SHA-256', new TextEncoder().encode(JSON.stringify(signature)));
-  return 'kokoro-82m-dialogue-v3-voice-choices:' + Array.from(new Uint8Array(digest), (byte) => byte.toString(16).padStart(2, '0')).join('');
+  return 'kokoro-82m-dialogue-v4-all-voices:' + Array.from(new Uint8Array(digest), (byte) => byte.toString(16).padStart(2, '0')).join('');
 }
 
 async function readNarrationCache(key) {
