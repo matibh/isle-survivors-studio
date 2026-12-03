@@ -7,7 +7,7 @@ const KOKORO_MODEL_URL = 'https://huggingface.co/litert-community/Kokoro-82M/res
 const DEFAULT_VOICE = 'ef_dora';
 let tts = null;
 let initPromise = null;
-function reportProgress(label, percent) { self.postMessage({ type: 'progress', label, percent }); }
+function reportProgress(label, percent, indeterminate = false) { self.postMessage({ type: 'progress', label, percent, indeterminate }); }
 async function initialize() {
   if (tts) return tts;
   if (initPromise) return initPromise;
@@ -15,7 +15,7 @@ async function initialize() {
     if (!FilesetResolver || !TextToSpeech) throw new Error('No se pudo cargar MediaPipe Tasks Audio desde jsDelivr.');
     reportProgress('Preparando runtime WebAssembly de MediaPipe…', 5);
     const audioFileset = await FilesetResolver.forAudioTasks(WASM_URL);
-    reportProgress('Descargando modelo Kokoro · aprox. 295 MB la primera vez…', 12);
+    reportProgress('Descargando modelo Kokoro · aprox. 295 MB la primera vez…', null, true);
     tts = await TextToSpeech.createFromOptions(audioFileset, {
       baseOptions: { modelAssetPath: KOKORO_MODEL_URL, delegate: 'GPU' },
       defaultVoiceId: DEFAULT_VOICE, speakingRate: 1.02, targetBucket: 128

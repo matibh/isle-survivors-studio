@@ -217,3 +217,5 @@
 .model-catalog-link{font-size:9px;color:#9de3c7;text-decoration:none}.model-catalog-link:hover{text-decoration:underline}
 @media(max-width:900px){.model-lab-grid{grid-template-columns:1fr}.model-viewer-viewport{height:390px}}
 @media(max-width:600px){.model-library{padding:13px}.model-viewer-viewport{height:330px}.asset-count-pill{display:inline-block;margin-top:10px}.model-transport{grid-template-columns:1fr 1fr}}
+
+.scene-progress-track i.indeterminate{width:36%;animation:scene-progress-indeterminate 1.35s ease-in-out infinite}@keyframes scene-progress-indeterminate{0%{transform:translateX(-110%)}100%{transform:translateX(290%)}}

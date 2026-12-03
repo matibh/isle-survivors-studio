@@ -296,6 +296,7 @@ function status(message, detail) {
 }
 function updateProgress(label, percent) {
   ui.progress.classList.remove('hidden');
+  ui.progressBar.classList.remove('indeterminate');
   ui.progressLabel.textContent = label;
   ui.progressPercent.textContent = Math.round(percent) + '%';
   ui.progressBar.style.width = Math.max(0, Math.min(100, percent)) + '%';
@@ -3372,7 +3373,13 @@ function ensureKokoroWorker() {
       if (data.type === 'progress') {
         const label = data.label || 'Preparando voz Kokoro…';
         const percent = Number(data.percent) || 0;
-        updateProgress(label, percent);
+        if (data.indeterminate) {
+          ui.progress.classList.remove('hidden');
+          ui.progressLabel.textContent = label;
+          ui.progressPercent.textContent = '…';
+          ui.progressBar.style.width = '36%';
+          ui.progressBar.classList.add('indeterminate');
+        } else updateProgress(label, percent);
         if (ui.ttsNarrationStatus) ui.ttsNarrationStatus.textContent = label;
         if (state.audioGenerating && !state.playing && ui.play) ui.play.textContent = 'Kokoro · preparando voz…';
         if (state.audioGenerating && !state.playing && ui.previewAudioStatus) ui.previewAudioStatus.textContent = label;
@@ -3463,10 +3470,10 @@ async function getSpanishTtsPipeline() {
 }
 
 function parseDialogueLines(text, defaultSpeaker = 'female') {
-  const lines = String(text || '').split(/\\r?\\n/).map((line) => line.trim()).filter(Boolean);
+  const lines = String(text || '').split(/\r?\n/).map((line) => line.trim()).filter(Boolean);
   const output = [];
   for (const line of lines) {
-    const match = line.match(/^(?:\\[?(HOMBRE|MUJER|EXPLORADOR|EXPLORADORA)\\]?\\s*[:：-])\\s*(.*)$/i);
+    const match = line.match(/^(?:\[?(HOMBRE|MUJER|EXPLORADOR|EXPLORADORA)\]?\s*[:：-])\s*(.*)$/i);
     const speaker = match ? (/HOMBRE|EXPLORADOR/i.test(match[1]) ? 'male' : 'female') : defaultSpeaker;
     const body = (match ? match[2] : line).trim();
     for (const sentence of splitVoiceSentences(body)) output.push({ text: sentence, speaker });
@@ -3685,7 +3692,7 @@ async function generateNarrationTrack() {
   if (ui.ttsNarrationPlayer) { ui.ttsNarrationPlayer.pause(); ui.ttsNarrationPlayer.src = state.audioUrls.narration; ui.ttsNarrationPlayer.classList.remove('hidden'); ui.ttsNarrationPlayer.load(); }
   if (ui.ttsNarrationStatus) ui.ttsNarrationStatus.textContent = 'Diálogos generados · Kokoro Dora + Alex · ' + Math.round(blob.size / 1024) + ' KB · tocá reproducir para escuchar.';
   state.project.audio.narration = 'generated:narracion-espanol.wav';
-  ui.narrationLabel.textContent = 'Voz neural femenina · Kokoro Dora (español)';
+  ui.narrationLabel.textContent = 'Diálogos · Kokoro Dora + Alex (español)';
   return true;
 }
 
@@ -4119,14 +4126,14 @@ async function autoLoadSharedProject() {
       const heading = document.querySelector('.page-heading');
       if (heading) heading.classList.add('hidden');
       document.querySelector('#sceneStudio')?.scrollIntoView({ block: 'start' });
-      ui.narrationLabel.textContent = state.audioFiles.narration ? 'Narración lista' : 'Voz femenina pendiente · Kokoro Dora';
+      ui.narrationLabel.textContent = state.audioFiles.narration ? 'Diálogos listos' : 'Diálogos pendientes · Dora + Alex';
       ui.musicLabel.textContent = state.audioFiles.music ? 'Música lista' : 'Preparando música…';
-      ui.regenNarration.textContent = state.audioFiles.narration ? '↻ Regenerar voz femenina' : '▶ Generar voz femenina';
+      ui.regenNarration.textContent = state.audioFiles.narration ? '↻ Regenerar diálogos' : '▶ Generar diálogos';
       ensureMusicTrack();
       ui.musicVolume.value = String(state.project.audio.musicVolume);
       ui.musicVolumeLabel.textContent = Math.round(state.project.audio.musicVolume * 100) + '%';
       ui.export.disabled = !state.audioFiles.narration;
-      status(state.project.title, 'Música original lista · preparando la voz femenina en segundo plano; podés seguir usando el editor.');
+      status(state.project.title, 'Música original lista · preparando las voces de los protagonistas en segundo plano; podés seguir usando el editor.');
       void prepareAutomaticAudio(false);
     }
   } catch (error) {
