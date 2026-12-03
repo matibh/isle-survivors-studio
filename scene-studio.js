@@ -3429,10 +3429,16 @@ document.querySelectorAll('.nav-item').forEach((link) => {
   link.addEventListener('click', () => {
     document.querySelectorAll('.nav-item').forEach((item) => item.classList.remove('active'));
     link.classList.add('active');
-    const showLegacy = link.getAttribute('href') === '#legacyEditor';
+    const target = link.getAttribute('href');
+    const showLegacy = target === '#legacyEditor';
+    const showModels = target === '#modelLibrary';
     $('legacyEditor').classList.toggle('hidden', !showLegacy);
-    $('sceneStudio').classList.toggle('hidden', showLegacy);
+    $('sceneStudio').classList.toggle('hidden', showLegacy || showModels);
+    $('modelLibrary')?.classList.toggle('hidden', !showModels && !showLegacy);
     $('pageHeading')?.classList.toggle('hidden', showLegacy);
+    if (showLegacy) $('legacyEditor')?.scrollIntoView({ block: 'start' });
+    else if (showModels) $('modelLibrary')?.scrollIntoView({ block: 'start' });
+    else $('sceneStudio')?.scrollIntoView({ block: 'start' });
   });
 });
 const navLegacy = document.querySelector('.nav-item[href="#legacyEditor"]');
