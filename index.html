@@ -1,0 +1,296 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="theme-color" content="#10131b" />
+  <meta name="description" content="Estudio cinematográfico de Isle Survivors: personajes 3D, animaciones, escenas y videos." />
+  <title>Isle Survivors Studio — Cinematic Production</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <aside class="sidebar">
+      <a class="brand" href="#top" aria-label="Isle Survivors Studio inicio">
+        <span class="brand-mark isle-brand-mark">IS</span>
+        <span class="brand-name">isle survivors<span>studio</span></span>
+      </a>
+      <div class="workspace-label">ESPACIO DE TRABAJO</div>
+      <nav class="nav-list" aria-label="Navegación principal">
+        <a class="nav-item active" href="#modelLibrary"><span class="nav-icon">◈</span> Biblioteca 3D</a>
+        <a class="nav-item" href="#sceneStudio"><span class="nav-icon">▣</span> Studio de escenas</a>
+        <a class="nav-item" href="#legacyEditor"><span class="nav-icon">◷</span> Editor de video existente</a>
+      </nav>
+      <div class="sidebar-bottom">
+        <div class="privacy-card">
+          <span class="privacy-icon">◇</span>
+          <strong>Tu producción, bajo tu control</strong>
+          <p>Los modelos se cargan desde esta biblioteca y se procesan localmente en tu navegador.</p>
+        </div>
+        <div class="version">ISLE SURVIVORS <span>STUDIO 0.1</span></div>
+      </div>
+    </aside>
+
+    <main class="main-content" id="top">
+      <header class="topbar">
+        <div class="breadcrumbs"><span>ISLE SURVIVORS</span><i>/</i><strong>Producción cinematográfica</strong></div>
+        <div class="topbar-right"><span class="status-dot"></span> Motor 3D local <span class="avatar">IS</span></div>
+      </header>
+
+      <section class="page-heading" id="pageHeading">
+        <div>
+          <div class="eyebrow">HEART OF THE ISLE STUDIOS · CREATIVE WORKSPACE</div>
+          <h1>Historias que nacen<br><span>en el corazón de la isla.</span></h1>
+          <p class="page-subtitle">Prepará personajes, animaciones y secuencias cinematográficas de Isle Survivors. Primero probamos los modelos; después filmamos cada episodio.</p>
+        </div>
+        <div class="heading-chip"><span class="spark">✦</span> Producción 3D · Three.js</div>
+      </section>
+
+
+      <section class="model-library panel" id="modelLibrary">
+        <div class="studio-topline">
+          <div><div class="eyebrow">ASSET LIBRARY · GLTF / GLB</div><h2>Biblioteca de personajes y animaciones</h2><p>Modelos originales del juego listos para probar en Three.js.</p></div>
+          <span class="asset-count-pill">2 MODELOS · 28 CLIPS</span>
+        </div>
+        <div class="model-lab-grid">
+          <div class="model-viewer-card">
+            <div class="model-viewer-top"><div><span class="scene-rail-kicker">VISOR 3D EN TIEMPO REAL</span><strong id="modelViewerTitle">Base Character</strong></div><span class="viewer-live-dot">LIVE</span></div>
+            <div class="model-viewer-viewport" id="modelViewerViewport">
+              <div class="model-viewer-loading" id="modelViewerLoading"><span class="loading-orbit"></span><strong>Cargando modelo 3D…</strong><small>Three.js · GLTFLoader</small></div>
+            </div>
+            <div class="model-viewer-status" id="modelViewerStatus" role="status">Preparando motor 3D…</div>
+          </div>
+          <aside class="model-control-card">
+            <span class="scene-rail-kicker">CONTROL DE ASSET</span>
+            <label>Personaje o criatura<select id="modelSelect"><option value="base">Base Character · protagonista</option><option value="skeleton">Skeleton Archer · enemigo</option></select></label>
+            <div class="model-facts" id="modelFacts"><div><strong>48</strong><span>MALLAS</span></div><div><strong>14</strong><span>ANIMACIONES</span></div><div><strong>227 KB</strong><span>ARCHIVO</span></div></div>
+            <label>Animación<select id="animationSelect" disabled><option>Cargando clips…</option></select></label>
+            <div class="model-transport"><button type="button" class="studio-play" id="animationPlayBtn" disabled>Ⅱ Pausar</button><button type="button" class="studio-secondary" id="modelResetCameraBtn">↺ Centrar cámara</button></div>
+            <div class="model-animation-info"><strong id="animationNameLabel">—</strong><small id="animationHelp">Elegí una animación para probar el rig.</small></div>
+            <div class="model-asset-note"><strong>Controles</strong><span>Arrastrá para rotar · rueda para acercar o alejar · elegí otro clip para cambiar el movimiento.</span></div>
+            <a class="model-catalog-link" href="/assets/models/catalog.json" target="_blank" rel="noreferrer">Abrir catálogo técnico ↗</a>
+          </aside>
+        </div>
+      </section>
+
+
+      <section class="studio-shell panel" id="sceneStudio">
+        <div class="studio-topline">
+          <div>
+            <div class="eyebrow">ISLE SURVIVORS · CINEMATIC WORKSPACE</div>
+            <h2>Editor cinematográfico</h2>
+            <p>Prepará y revisá las secuencias cinematográficas de Isle Survivors.</p>
+          </div>
+          <div class="studio-actions">
+            <button type="button" class="studio-secondary" id="studioSaveProjectBtn" disabled>Guardar edición ZIP</button>
+            <label class="studio-import-button hidden" for="studioProjectInput">＋ Importar proyecto manualmente <input id="studioProjectInput" type="file" accept=".zip,.json,application/zip,application/json" hidden></label>
+          </div>
+        </div>
+        <div class="studio-hint"><span>◇</span><div><strong>La producción aparece automáticamente</strong><small>La producción que envía ChatGPT aparece automáticamente. Elegí 3D, Pixel Art o las dos versiones independientes; el guion, la voz y los subtítulos se mantienen sincronizados.</small></div></div>
+        <div class="visual-style-bar">
+          <div class="visual-style-copy"><strong>ESTILO VISUAL</strong><span>El mismo storyboard se adapta al motor elegido: 3D real o escenas 2D Pixel Art construidas desde cero.</span></div>
+          <label class="visual-style-select" for="visualStyleInput">
+            <span>VISTA PREVIA</span>
+            <select id="visualStyleInput">
+              <option value="pixel-8bit">🕹️ Pixel Art 2D · escenas propias (predeterminado)</option>
+              <option value="cinematic">🎬 3D cinematográfico · escenas propias</option>
+            </select>
+          </label>
+          <label class="visual-style-select" for="exportModeInput">
+            <span>FORMATO DE SALIDA</span>
+            <select id="exportModeInput">
+              <option value="selected">Solo el estilo seleccionado</option>
+              <option value="both">Las dos versiones para comparar</option>
+            </select>
+          </label>
+        </div>
+        <div class="studio-grid">
+          <aside class="scene-rail">
+            <div class="scene-rail-head"><div><span class="scene-rail-kicker">SECUENCIA</span><strong id="sceneCountLabel">0 escenas</strong></div><button type="button" id="addSceneBtn" class="add-scene-button">＋ Escena</button></div>
+            <div id="sceneList" class="scene-list"><div class="scene-empty">Importá un proyecto o agregá tu primera escena.</div></div>
+          </aside>
+          <div class="scene-main">
+            <section class="scene-preview-panel">
+              <div class="scene-panel-head">
+                <div><span class="scene-rail-kicker">MONITOR DE PROGRAMA</span><strong id="scenePreviewTitle">Sin proyecto cargado</strong></div>
+                <div class="scene-preview-actions"><button type="button" class="studio-transport" id="sceneStopBtn" disabled>■</button><button type="button" class="studio-play" id="scenePlayBtn" disabled>▶ Reproducir con sonido</button></div>
+              </div>
+              <div class="scene-canvas-frame">
+                <canvas id="sceneCanvas" width="1080" height="1920" aria-label="Previsualización del video"></canvas>
+                <div id="sceneCanvasEmpty" class="scene-canvas-empty"><div class="scene-empty-mark">TF</div><strong>Tu episodio aparecerá acá</strong><span>Importá el proyecto del episodio para previsualizarlo.</span></div>
+              </div>
+              <div class="scene-scrubber-row"><span id="sceneCurrentTime">00:00</span><input id="sceneScrubber" type="range" min="0" max="1" step="0.05" value="0" disabled><span id="sceneTotalTime">00:00</span></div>
+              <div id="scenePreviewAudioStatus" class="scene-preview-audio-status" role="status" aria-live="polite">La vista previa espera la narración.</div>
+            </section>
+            <section class="scene-timeline-panel">
+              <div class="scene-inspector-head"><div><span class="scene-rail-kicker">MONTAJE COMPLETO</span><strong>Timeline de escenas</strong></div><span id="sceneTimelineDuration" class="scene-audio-note">00:00</span></div>
+              <div id="sceneTimeline" class="scene-timeline"><div class="scene-timeline-empty">La secuencia del video aparecerá acá.</div></div>
+              <small class="scene-timeline-help">Seleccioná un bloque para saltar a ese corte. Ajustá su duración, reordenalo o dividilo desde el inspector.</small>
+            </section>
+            <section class="scene-inspector">
+              <div class="scene-inspector-head"><div><span class="scene-rail-kicker">INSPECTOR</span><strong>Escena seleccionada</strong></div><div class="scene-inspector-actions"><span class="scene-local-badge">EDICIÓN LOCAL</span><button type="button" id="deleteSceneBtn" class="scene-delete-button hidden">Eliminar</button></div></div>
+              <div id="sceneInspectorEmpty" class="scene-inspector-empty">Seleccioná una escena para editar su contenido, estilo y duración.</div>
+              <div id="sceneInspectorFields" class="scene-fields hidden">
+                <div class="scene-edit-actions">
+                  <button type="button" id="sceneSplitBtn" class="studio-secondary">✂ Cortar en el cabezal</button>
+                  <button type="button" id="sceneDuplicateBtn" class="studio-secondary">Duplicar escena</button>
+                </div>
+                <div class="scene-form-grid">
+                  <label>Tipo de escena<select id="sceneKindInput"><option value="image">Imagen / video</option><option value="title">Título cinematográfico</option><option value="graphic">Gráfico / dato</option><option value="three">Escena 3D</option></select></label>
+                  <label>Duración (segundos)<input id="sceneDurationInput" type="number" min="1" max="90" step="0.5"></label>
+                </div>
+                <label>Texto principal<input id="sceneTitleInput" type="text" maxlength="100" placeholder="Título en pantalla"></label>
+                <label>Texto secundario<textarea id="sceneSubtitleInput" rows="2" maxlength="220" placeholder="Contexto, fecha o explicación breve"></textarea></label>
+                <label>Texto de narración<textarea id="sceneVoiceTextInput" rows="3" maxlength="1800" placeholder="Narración de esta escena"></textarea></label>
+                <label>Subtítulos sincronizados<textarea id="sceneCaptionsInput" rows="4" placeholder="0.0 | 2.4 | Texto del subtítulo&#10;2.4 | 4.8 | Siguiente frase"></textarea></label>
+                <small class="scene-field-hint">Una línea por subtítulo: inicio | fin | texto. Los tiempos son relativos a esta escena.</small>
+                <div class="scene-form-grid">
+                  <label>Tipo de corte<select id="sceneTransitionInput"><option value="cut">Corte directo</option><option value="fade">Fundido a negro</option></select></label>
+                  <label>Color de acento<input id="sceneAccentInput" type="color" value="#a78bfa"></label>
+                </div>
+                <label>Etiqueta superior<input id="sceneKickerInput" type="text" maxlength="50" placeholder="HISTORIA · 2009"></label>
+                <div id="sceneImageControls" class="scene-media-controls">
+                  <label class="scene-file-button" for="sceneAssetInput">＋ Elegir imagen o clip<input id="sceneAssetInput" type="file" accept="image/*,video/mp4,video/webm,video/quicktime" hidden></label>
+                  <span id="sceneAssetLabel">Sin recurso visual asignado</span>
+                </div>
+                <div id="scene3dControls" class="scene-3d-controls hidden">
+                  <label>Preset 3D<select id="scenePresetInput"><option value="voxel-world">Mundo voxel cinematográfico</option><option value="prototype-desk">Prototipo en escritorio</option><option value="influence-archive">Archivo de influencias</option><option value="first-person">Exploración en primera persona</option><option value="release-sunset">Lanzamiento al atardecer</option><option value="calendar">Calendario / fecha histórica</option><option value="desktop-computer">Computadora de escritorio</option><option value="dwarf-fortress">Mundo de Dwarf Fortress</option><option value="rollercoaster">Montaña rusa voxel</option><option value="dungeon-keeper">Mazmorra fantástica</option><option value="infiniminer">Minería voxel / Infiniminer</option><option value="floating-cubes">Cubos flotantes</option><option value="abstract-orbit">Órbita abstracta</option><option value="popcorn-hook">Pochoclo · el gancho</option><option value="popcorn-inside">Pochoclo · interior del grano</option><option value="popcorn-pressure">Pochoclo · vapor y presión</option><option value="popcorn-burst">Pochoclo · explosión</option><option value="popcorn-finale">Pochoclo · recipiente final</option></select></label>
+                  <small>Escenas 3D construidas en Three.js con modelos, materiales y animaciones propias del storyboard.</small>
+                </div>
+              </div>
+            </section>
+            <section class="scene-audio-panel">
+              <div class="scene-inspector-head"><div><span class="scene-rail-kicker">TEXT TO SPEECH · TTS</span><strong>Voz femenina y música</strong></div><span class="scene-audio-note">DANIELA · ES-AR</span></div>
+              <p class="tts-description">El texto de narración de cada escena se convierte en voz femenina argentina y se incorpora a la pista de audio del MP4.</p>
+              <div class="tts-actions">
+                <button type="button" id="testTtsBtn" class="studio-secondary">▶ Generar muestra TTS</button>
+                <button type="button" id="regenerateNarrationBtn" class="studio-secondary">↻ Generar voz completa</button>
+              </div>
+              <audio id="ttsSamplePlayer" class="tts-sample-player hidden" controls preload="none"></audio>
+              <div class="tts-full-track"><strong>PISTA COMPLETA DE NARRACIÓN</strong><audio id="ttsNarrationPlayer" class="tts-sample-player hidden" controls preload="metadata"></audio><small id="ttsNarrationStatus">La voz completa aparecerá acá cuando termine la generación.</small></div>
+              <div class="scene-audio-grid">
+                <label class="scene-audio-slot"><span>VOZ / NARRACIÓN</span><strong id="narrationFileLabel">Sin pista de voz</strong><span class="scene-file-button" role="button" tabindex="0" data-audio-trigger="narration">＋ Cargar narración</span><input id="narrationInput" type="file" accept="audio/*" hidden></label>
+                <label class="scene-audio-slot"><span>MÚSICA / AMBIENTE</span><strong id="musicFileLabel">Sin pista musical</strong><span class="scene-file-button" role="button" tabindex="0" data-audio-trigger="music">＋ Cargar música</span><input id="musicInput" type="file" accept="audio/*" hidden></label>
+              </div>
+              <div class="scene-edit-actions"><small>La voz se procesa en segundo plano. El reproductor de muestra permite comprobar el TTS antes de exportar.</small></div>
+              <label class="scene-music-volume">Volumen de música <input id="musicVolumeInput" type="range" min="0" max="0.5" step="0.01" value="0.30"><span id="musicVolumeLabel">30%</span></label>
+            </section>
+          </div>
+        </div>
+        <div class="scene-export-bar">
+          <div><span class="scene-export-led"></span><div><strong id="sceneProjectStatus">Esperando un proyecto</strong><small id="sceneExportDetail">MP4 vertical · 1080 × 1920 · 30 FPS</small></div></div>
+          <button type="button" id="sceneExportBtn" class="scene-export-button" disabled>Renderizar versión Pixel Art ↗</button>
+        </div>
+        <div id="sceneExportProgress" class="scene-export-progress hidden"><div><span id="sceneProgressLabel">Preparando renderizado…</span><b id="sceneProgressPercent">0%</b></div><div class="scene-progress-track"><i id="sceneProgressBar"></i></div></div>
+        <section id="versionComparison" class="version-comparison hidden" aria-live="polite">
+          <div class="version-comparison-heading">
+            <div><span class="scene-rail-kicker">COMPARACIÓN FINAL</span><h3>¿Cuál versión te gusta más?</h3><p>Las dos tienen el mismo guion, narración y música, pero fueron construidas con escenas y dirección visual diferentes.</p></div>
+          </div>
+          <div id="versionCards" class="version-cards"></div>
+          <div class="version-choice-bar">
+            <strong id="selectedVersionLabel">Elegí tu versión favorita</strong>
+            <button type="button" id="downloadChosenVersion" class="scene-export-button">Descargar versión elegida ↓</button>
+          </div>
+        </section>
+        <div class="scene-legal-note">Voz local: Piper es_MX-claude-high (Claude, español de México; modelo Apache 2.0) y fonemizador Piper WASM. La voz se genera en segundo plano para que Chrome siga respondiendo, y se guarda dentro del proyecto exportado. Antes de publicar, verificá licencias y atribuciones de los demás recursos.</div>
+      </section>
+
+      <div id="legacyEditor" class="legacy-editor hidden">
+      <section class="upload-panel panel" id="uploadPanel">
+        <div class="section-title"><div class="step-number">01</div><div><h2>Importá tu video</h2><p>MP4 recomendado · El archivo no se envía a ningún servidor</p></div></div>
+        <label class="drop-zone" id="dropZone" for="videoInput">
+          <input id="videoInput" type="file" accept="video/mp4,video/*" hidden />
+          <div class="upload-icon">↑</div>
+          <strong>Arrastrá tu video acá</strong>
+          <span>o <u>buscalo en tu computadora</u></span>
+          <small>MP4, MOV, WebM · Recomendado hasta 500 MB según la memoria disponible</small>
+        </label>
+        <div class="file-row hidden" id="fileRow">
+          <div class="file-type">MP4</div><div class="file-meta"><strong id="fileName">video.mp4</strong><span id="fileSize">0 MB</span></div>
+          <button class="icon-button" id="removeVideo" title="Quitar video">×</button>
+        </div>
+      </section>
+
+      <section class="workspace-grid">
+        <div class="left-column">
+          <section class="panel analysis-panel">
+            <div class="section-title"><div class="step-number">02</div><div><h2>Transcripción y detección</h2><p>Whisper reconoce el audio en español y detecta puestos y productos.</p></div></div>
+            <div class="model-note"><span class="model-icon">◉</span><div><strong>Whisper Base · Equilibrio entre precisión y velocidad</strong><small>Usa GPU cuando está disponible; descarga menos archivos que Whisper Small y guarda el modelo en la caché del navegador.</small></div><span class="free-pill">GRATIS</span></div>
+            <button class="primary-button full" id="analyzeBtn" disabled><span>✦</span> Analizar video</button>
+            <div class="progress-wrap hidden" id="progressWrap"><div class="progress-top"><span id="progressLabel">Preparando análisis…</span><b id="progressPercent">0%</b></div><div class="progress-track"><div id="progressBar"></div></div><small id="progressDetail">Tu video se procesa localmente.</small></div>
+            <div class="transcript-block hidden" id="transcriptBlock"><div class="block-head"><strong>Transcripción detectada</strong><button class="text-button" id="toggleTranscript">Ver / ocultar</button></div><textarea id="transcriptText" rows="5" placeholder="La transcripción aparecerá acá..."></textarea><div class="transcript-actions"><p class="hint">Corregí nombres o marcas y después actualizá los puestos.</p><button type="button" class="small-button" id="redetectBtn">Actualizar puestos</button></div></div>
+          </section>
+
+          <section class="panel segments-panel" id="segmentsPanel">
+            <div class="section-title"><div class="step-number">03</div><div><h2>Imágenes por segmento</h2><p>Revisá qué imagen aparece mientras hablás de cada puesto.</p></div><button class="small-button" id="addSegment" disabled>＋ Agregar</button></div>
+            <div class="empty-state" id="segmentsEmpty"><div class="empty-illustration">▤</div><strong>Todavía no hay segmentos</strong><p>Primero analizá el video para detectar los puestos y sus tiempos.</p></div>
+            <div class="segment-list" id="segmentList"></div>
+          </section>
+        </div>
+
+        <div class="right-column">
+          <section class="panel preview-panel">
+            <div class="section-title compact"><div><h2>Vista previa</h2><p>Así se verá el resultado final.</p></div><span class="live-pill"><i></i> LIVE</span></div>
+            <div class="video-stage" id="videoStage">
+              <div class="stage-placeholder" id="stagePlaceholder"><div class="play-symbol">▶</div><strong>Tu video aparecerá acá</strong><span>Importá un MP4 para comenzar</span></div>
+              <video id="videoPreview" playsinline controls class="hidden"></video>
+              <div class="preview-overlay hidden" id="previewOverlay"><img id="previewImage" alt="Imagen del producto" /><span id="previewLabel"></span></div>
+            </div>
+            <div class="preview-footer"><span id="currentTime">00:00</span><span id="videoDuration">00:00</span></div>
+          </section>
+
+          <section class="panel timeline-panel">
+            <div class="section-title compact"><div><h2>Línea de tiempo</h2><p>Segmentos detectados en la narración.</p></div><span class="timeline-count" id="timelineCount">0 segmentos</span></div>
+            <div class="timeline-ruler"><span>00:00</span><span>VIDEO COMPLETO</span><span id="timelineEnd">00:00</span></div>
+            <div class="timeline-track" id="timelineTrack"><div class="timeline-empty">Los segmentos aparecerán acá</div></div>
+            <div class="timeline-legend"><span><i class="legend-image"></i> Imagen en pantalla</span><span><i class="legend-video"></i> Video original</span></div>
+          </section>
+
+          <section class="export-panel">
+            <div class="export-copy"><div class="export-icon">↓</div><div><strong>Tu video está casi listo</strong><p>Renderizá las imágenes sobre el MP4 original.</p></div></div>
+            <button id="exportBtn" class="export-button" disabled>Exportar MP4 <span>↗</span></button>
+            <div class="export-status hidden" id="exportStatus"></div>
+          </section>
+        </div>
+      </section>
+
+      <section class="workflow-section" id="workflow">
+        <div class="eyebrow">FLUJO DE TRABAJO</div><h2>De la voz a la imagen,<br><span>sin editar a mano cada corte.</span></h2>
+        <div class="workflow-steps"><div><b>01</b><strong>Transcribimos</strong><p>Reconocemos palabras y marcas en el audio.</p></div><div><b>02</b><strong>Detectamos</strong><p>Ubicamos cada puesto y calculamos su duración.</p></div><div><b>03</b><strong>Buscamos</strong><p>Encontramos imágenes con licencia identificada.</p></div><div><b>04</b><strong>Montamos</strong><p>Sincronizamos y exportamos el MP4.</p></div></div>
+      </section>
+      </div>
+      <footer class="footer"><span>TOPFRAME STUDIO</span><span>Los archivos se procesan en tu dispositivo. Verificá los derechos de uso de cada imagen antes de publicar.</span></footer>
+    </main>
+  </div>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+  <div class="modal-backdrop hidden" id="imageModal" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+    <div class="image-modal">
+      <div class="modal-header"><div><div class="eyebrow">BIBLIOTECA DE IMÁGENES</div><h2 id="modalTitle">Elegir imagen</h2><p id="modalSubtitle">Seleccioná una imagen para este segmento.</p></div><button class="icon-button" id="closeModal" aria-label="Cerrar">×</button></div>
+      <div class="search-row"><input id="imageSearchInput" type="search" placeholder="Ej. Havanna alfajor packaging Argentina" /><button id="imageSearchBtn" class="primary-button">Buscar imágenes</button></div>
+      <div class="image-provider-tabs" role="tablist" aria-label="Fuentes de imágenes">
+        <button type="button" class="image-provider-tab active" id="openSearchTab" role="tab" aria-selected="true">Openverse + Wikimedia</button>
+        <button type="button" class="image-provider-tab" id="googleSearchTab" role="tab" aria-selected="false">Google Imágenes</button>
+      </div>
+      <div class="provider-row"><span id="providerDescription">Fuentes abiertas · resultados sin filtro de licencia</span><div class="provider-actions"><label class="upload-image-link">Subir imagen descargada <input id="localImageInput" type="file" accept="image/*" hidden></label><a id="googleFallback" href="https://www.google.com/imghp" target="_blank" rel="noreferrer">Google Imágenes ↗</a></div></div>
+      <div class="google-setup hidden" id="googleSetup">
+        <strong>Conectar Google Imágenes</strong>
+        <p>Para mostrar resultados de Google dentro de Isle Survivors Studio, necesitás un ID de Motor de Búsqueda Programable (cx) con la búsqueda de imágenes habilitada.</p>
+        <div class="google-setup-row"><input id="googleCxInput" type="text" inputmode="text" autocomplete="off" placeholder="Pegá acá el ID cx de Google" /><button type="button" class="small-button" id="saveGoogleCx">Conectar</button></div>
+        <small>Crealo gratis desde <a href="https://programmablesearchengine.google.com/controlpanel/all" target="_blank" rel="noreferrer">Google Programmable Search Engine ↗</a>. Configurá “Buscar en toda la Web” y activá “Búsqueda de imágenes”.</small>
+      </div>
+      <div class="google-search-results hidden" id="googleSearchResults"></div>
+      <div class="image-results" id="imageResults"><div class="image-empty">Escribí una búsqueda para encontrar imágenes.</div></div>
+      <p class="license-disclaimer">No filtramos por licencia: se muestran también imágenes con restricciones o sin licencia informada. Antes de publicar, revisá los derechos, las condiciones y la atribución en la fuente original.</p>
+    </div>
+  </div>
+
+  <script type="module" src="/app.js"></script>
+  <script type="module" src="/scene-studio.js"></script>
+  <script type="module" src="/model-lab.js"></script>
+</body>
+</html>
