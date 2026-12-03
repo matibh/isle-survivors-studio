@@ -1292,9 +1292,9 @@ function buildThreeWorld(sceneData) {
   const camera = new THREE.PerspectiveCamera(isKitchenFoodScene ? 37 : (preset === 'isle-practice' ? 37 : 42), W / H, .1, 120);
   const cameraBase = isKitchenFoodScene ? { x: .6, y: 5.2, z: 15.8 } : { x: 10, y: 10, z: 16 };
   const cameraTarget = isKitchenFoodScene ? { x: 0, y: 2.65, z: 0 } : { x: 0, y: 1.4, z: 0 };
-  const hemisphere = new THREE.HemisphereLight(isKitchenFoodScene ? 0xffe2c2 : 0xc7dcff, isKitchenFoodScene ? 0x78604e : 0x2d3340, isKitchenFoodScene ? 2.05 : 2);
+  const hemisphere = new THREE.HemisphereLight(isKitchenFoodScene ? 0xffe2c2 : (preset === 'isle-practice' ? 0xb8edff : 0xc7dcff), isKitchenFoodScene ? 0x78604e : (preset === 'isle-practice' ? 0x315b3c : 0x2d3340), isKitchenFoodScene ? 2.05 : (preset === 'isle-practice' ? 2.25 : 2));
   scene.add(hemisphere);
-  const sun = new THREE.DirectionalLight(isKitchenFoodScene ? 0xffc078 : 0xffe4c2, isKitchenFoodScene ? 3.45 : 3.1);
+  const sun = new THREE.DirectionalLight(isKitchenFoodScene ? 0xffc078 : (preset === 'isle-practice' ? 0xffedc4 : 0xffe4c2), isKitchenFoodScene ? 3.45 : (preset === 'isle-practice' ? 3.35 : 3.1));
   sun.position.set(isKitchenFoodScene ? -7 : -8, 13, 8);
   if (isKitchenFoodScene) { sun.castShadow = true; sun.shadow.mapSize.set(1024, 1024); sun.shadow.camera.left = -9; sun.shadow.camera.right = 9; sun.shadow.camera.top = 13; sun.shadow.camera.bottom = -5; sun.shadow.bias = -.00012; }
   scene.add(sun);
@@ -2025,6 +2025,45 @@ function buildThreeWorld(sceneData) {
     scene.background = new THREE.Color('#63c4e9');
     scene.fog = new THREE.Fog('#63c4e9', 34, 92);
 
+    // Clean blue-sky gradient, with restrained soft clouds to give the vertical frame depth.
+    const skyCanvas = document.createElement('canvas');
+    skyCanvas.width = 8; skyCanvas.height = 512;
+    const skyCtx = skyCanvas.getContext('2d');
+    const skyGradient = skyCtx.createLinearGradient(0, 0, 0, 512);
+    skyGradient.addColorStop(0, '#319bd8');
+    skyGradient.addColorStop(.48, '#65c7ec');
+    skyGradient.addColorStop(1, '#b8e8ed');
+    skyCtx.fillStyle = skyGradient;
+    skyCtx.fillRect(0, 0, 8, 512);
+    const skyTexture = new THREE.CanvasTexture(skyCanvas);
+    skyTexture.colorSpace = THREE.SRGBColorSpace;
+    const skyDome = new THREE.Mesh(
+      new THREE.SphereGeometry(82, 40, 28),
+      new THREE.MeshBasicMaterial({ map: skyTexture, side: THREE.BackSide, fog: false, depthWrite: false })
+    );
+    skyDome.renderOrder = -10;
+    scene.add(skyDome);
+
+    const addCloud = (x, y, z, scale = 1) => {
+      const cloud = new THREE.Group();
+      const cloudMat = new THREE.MeshStandardMaterial({ color: '#f1fbff', roughness: 1, transparent: true, opacity: .84 });
+      for (const [dx, dy, dz, sx, sy, sz] of [
+        [-1.0, 0, 0, 1.25, .42, .62],
+        [0, .22, -.06, 1.35, .58, .75],
+        [1.05, -.04, .04, 1.0, .40, .58]
+      ]) {
+        const puff = new THREE.Mesh(new THREE.SphereGeometry(1, 16, 12), cloudMat);
+        puff.position.set(dx * scale, dy * scale, dz * scale);
+        puff.scale.set(sx * scale, sy * scale, sz * scale);
+        cloud.add(puff);
+      }
+      cloud.position.set(x, y, z);
+      scene.add(cloud);
+    };
+    addCloud(-7.2, 9.2, -19, 1.0);
+    addCloud(7.8, 10.8, -22, .82);
+    addCloud(1.2, 12.4, -27, .68);
+
     const ocean = makePlane('#087f98', 110, 110, -1.88);
     ocean.material.color.set('#087f98');
     ocean.material.roughness = .28;
@@ -2122,6 +2161,65 @@ function buildThreeWorld(sceneData) {
       wave.position.y = -1.74 + i * .008;
       group.add(wave);
     }
+
+    // A distant rocky headland adds a natural horizon without competing with the fighters.
+    const headlandMaterial = physical('#416d62', .96);
+    const headlandFaces = [
+      [-10.0,.35,-13.5,3.6,2.5,2.7],
+      [-6.2,.18,-15.0,3.0,3.2,2.1],
+      [7.0,.22,-14.2,3.3,2.7,2.5],
+      [10.3,.12,-12.7,2.7,2.0,2.4]
+    ];
+    headlandFaces.forEach(([x,y,z,sx,sy,sz], index) => {
+      const cliff = new THREE.Mesh(new THREE.IcosahedronGeometry(1.7, 1), headlandMaterial);
+      cliff.position.set(x,y,z);
+      cliff.scale.set(sx,sy,sz);
+      cliff.rotation.y = index * .72;
+      cliff.castShadow = true;
+      cliff.receiveShadow = true;
+      group.add(cliff);
+      const greenCap = new THREE.Mesh(
+        new THREE.IcosahedronGeometry(1.05, 1),
+        physical(index % 2 ? '#347d49' : '#438b4d', .94)
+      );
+      greenCap.position.set(x + .1, y + sy * .58, z + .08);
+      greenCap.scale.set(sx * .78, .72, sz * .8);
+      group.add(greenCap);
+    });
+
+    // A few broad tropical shrubs create a layered backdrop around the training ground.
+    const shrubMaterials = [
+      physical('#287b43', .94),
+      physical('#378d48', .96),
+      physical('#4b9b4f', .96)
+    ];
+    const addShrub = (x,z,size=1) => {
+      const shrub = new THREE.Group();
+      for (const [dx,dy,dz,sx,sy,sz] of [
+        [-.48,.48,0,.78,.67,.72],
+        [.18,.56,-.12,.88,.82,.78],
+        [.72,.38,.08,.62,.58,.66]
+      ]) {
+        const crown = new THREE.Mesh(new THREE.IcosahedronGeometry(.68,1),shrubMaterials[Math.floor((dx+1)*2)%shrubMaterials.length]);
+        crown.position.set(dx*size,dy*size,dz*size);
+        crown.scale.set(sx*size,sy*size,sz*size);
+        crown.castShadow = true;
+        shrub.add(crown);
+      }
+      shrub.position.set(x,0,z);
+      group.add(shrub);
+      if (size > 1.05) {
+        for (let i=0;i<3;i++) {
+          const flower = new THREE.Mesh(new THREE.SphereGeometry(.075,10,8),physical(i%2?'#f4d46f':'#ef9d7e',.8));
+          flower.position.set(x + (i-1)*.35*size, .94*size, z + .12*size);
+          group.add(flower);
+        }
+      }
+    };
+    addShrub(-5.5,-3.5,1.14);
+    addShrub(5.3,-4.7,1.18);
+    addShrub(-6.4,4.1,1.08);
+    addShrub(6.1,3.8,1.05);
 
     // The sandy trail leads from the beach into the training clearing.
     const pathPoints = [
