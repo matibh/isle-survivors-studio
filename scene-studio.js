@@ -2234,7 +2234,7 @@ function buildThreeWorld(sceneData) {
       for (let frond = 0; frond < 7; frond++) {
         const angle = frond / 7 * Math.PI * 2 + x * .12;
         const direction = new THREE.Vector3(Math.cos(angle) * 2.35 * size, -.95 * size, Math.sin(angle) * 2.35 * size).normalize();
-        const blade = new THREE.Mesh(leafGeometry, leafMaterials[(frond + Math.round(x)) % leafMaterials.length + leafMaterials.length * 0]);
+        const blade = new THREE.Mesh(leafGeometry, leafMaterials[(Math.abs(Math.round(x)) + frond) % leafMaterials.length]);
         blade.position.copy(crown);
         blade.scale.setScalar(size);
         blade.quaternion.setFromUnitVectors(new THREE.Vector3(0, -1, 0), direction);
@@ -2327,7 +2327,7 @@ function buildThreeWorld(sceneData) {
       crossbar.position.set(x,1.82,z);
       group.add(crossbar);
       const target = new THREE.Mesh(new THREE.CylinderGeometry(.49,.49,.14,40), physical('#e8d9b8',.84));
-      target.rotation.z = Math.PI / 2;
+      target.rotation.x = Math.PI / 2;
       target.position.set(x,1.82,z + .09);
       group.add(target);
       const redRing = new THREE.Mesh(new THREE.TorusGeometry(.31,.055,8,40), physical('#b64d40',.72));
