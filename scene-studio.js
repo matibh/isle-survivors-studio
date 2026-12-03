@@ -3367,7 +3367,7 @@ function failKokoroWorker(error) {
 
 function ensureKokoroWorker() {
   if (!kokoroWorker) {
-    kokoroWorker = new Worker('/kokoro-worker.js?v=kokoro-classic-dialogue-20261203');
+    kokoroWorker = new Worker('/kokoro-worker.js?v=kokoro-esm-worker-20261203b', { type: 'module' });
     kokoroWorker.onmessage = (event) => {
       const data = event.data || {};
       if (data.type === 'progress') {
