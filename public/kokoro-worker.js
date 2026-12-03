@@ -83,7 +83,7 @@ async function initialize() {
 
     const voices = await tts.listVoices();
     const available = voices.map((voice) => voice.voiceId);
-    const missing = ['ef_dora', 'em_alex'].filter((id) => !available.includes(id));
+    const missing = ['ef_dora', 'em_alex', 'em_santa'].filter((id) => !available.includes(id));
 
     if (missing.length) {
       throw new Error('El modelo Kokoro no incluye las voces requeridas: ' + missing.join(', '));

@@ -67,6 +67,8 @@ const ui = {
   subtitle: $('sceneSubtitleInput'),
   voiceText: $('sceneVoiceTextInput'),
   voiceSpeaker: $('sceneVoiceSpeakerInput'),
+  femaleVoice: $('sceneFemaleVoiceInput'),
+  maleVoice: $('sceneMaleVoiceInput'),
   regenNarration: $('regenerateNarrationBtn'),
   testTts: $('testTtsBtn'),
   ttsSamplePlayer: $('ttsSamplePlayer'),
@@ -220,6 +222,8 @@ function normalizeProject(input) {
     title: String(scene.title || ('Escena ' + (index + 1))).slice(0, 100),
     voiceText: String(scene.voiceText || '').slice(0, 1800),
     voiceSpeaker: scene.voiceSpeaker === 'male' ? 'male' : 'female',
+    femaleVoiceId: scene.femaleVoiceId === 'ef_dora' ? 'ef_dora' : 'ef_dora',
+    maleVoiceId: ['em_alex', 'em_santa'].includes(scene.maleVoiceId) ? scene.maleVoiceId : 'em_alex',
     subtitle: String(scene.subtitle || '').slice(0, 220),
     highlight: String(scene.highlight || '').slice(0, 60),
     kicker: String(scene.kicker || '').slice(0, 50),
@@ -2938,6 +2942,8 @@ function updateInspector() {
   ui.subtitle.value = scene.subtitle;
   ui.voiceText.value = scene.voiceText || '';
   if (ui.voiceSpeaker) ui.voiceSpeaker.value = scene.voiceSpeaker || 'female';
+  if (ui.femaleVoice) ui.femaleVoice.value = scene.femaleVoiceId || 'ef_dora';
+  if (ui.maleVoice) ui.maleVoice.value = scene.maleVoiceId || 'em_alex';
   ui.kicker.value = scene.kicker;
   ui.accent.value = scene.accent;
   ui.preset.value = scene.preset;
@@ -3343,7 +3349,13 @@ const kokoroPendingRequests = new Map();
 const KOKORO_INIT_TIMEOUT_MS = 600000;
 const KOKORO_REQUEST_TIMEOUT_MS = 150000;
 const KOKORO_VOICE_IDS = { female: 'ef_dora', male: 'em_alex' };
+const KOKORO_VOICE_NAMES = { ef_dora: 'Dora', em_alex: 'Alex', em_santa: 'Santa' };
+const KOKORO_ALLOWED_VOICE_IDS = new Set(['ef_dora', 'em_alex', 'em_santa']);
 const KOKORO_SPEAKER_NAMES = { female: 'Exploradora', male: 'Explorador' };
+function getSceneVoiceId(scene, speaker) {
+  const selected = speaker === 'male' ? scene?.maleVoiceId : scene?.femaleVoiceId;
+  return KOKORO_ALLOWED_VOICE_IDS.has(selected) ? selected : KOKORO_VOICE_IDS[speaker] || KOKORO_VOICE_IDS.female;
+}
 
 function clearKokoroPendingTimer(pending) {
   if (pending?.timer) clearTimeout(pending.timer);
@@ -3528,16 +3540,18 @@ function openNarrationCache() {
 async function narrationCacheKeyForProject(project) {
   if (!window.crypto?.subtle || !window.TextEncoder) return '';
   const signature = {
-    engine: 'kokoro-82m-dialogue-v2',
+    engine: 'kokoro-82m-dialogue-v3-voice-choices',
     scenes: (project?.scenes || []).map((scene) => ({
       id: String(scene.id || ''),
       text: String(scene.voiceText || '').trim(),
       voiceSpeaker: scene.voiceSpeaker || 'female',
+      femaleVoiceId: scene.femaleVoiceId || 'ef_dora',
+      maleVoiceId: scene.maleVoiceId || 'em_alex',
       duration: Math.max(1, Math.min(90, Number(scene.duration) || 1))
     }))
   };
   const digest = await window.crypto.subtle.digest('SHA-256', new TextEncoder().encode(JSON.stringify(signature)));
-  return 'kokoro-82m-dialogue-v2:' + Array.from(new Uint8Array(digest), (byte) => byte.toString(16).padStart(2, '0')).join('');
+  return 'kokoro-82m-dialogue-v3-voice-choices:' + Array.from(new Uint8Array(digest), (byte) => byte.toString(16).padStart(2, '0')).join('');
 }
 
 async function readNarrationCache(key) {
@@ -3626,7 +3640,7 @@ async function generateNarrationTrack() {
 
     for (let j = 0; j < sentences.length; j++) {
       const speakerName = KOKORO_SPEAKER_NAMES[sentences[j].speaker] || 'Exploradora';
-      const voiceId = KOKORO_VOICE_IDS[sentences[j].speaker] || KOKORO_VOICE_IDS.female;
+      const voiceId = getSceneVoiceId(item.scene, sentences[j].speaker);
       const sentenceLabel = speakerName + ' · frase ' + (completedSentences + 1) + ' de ' + totalSentences;
       const sentencePercent = 10 + (completedSentences / totalSentences) * 82;
       updateProgress(sentenceLabel, sentencePercent);
@@ -3722,7 +3736,7 @@ async function generateTtsSample() {
     const dialogue = parseDialogueLines(text, scene.voiceSpeaker || 'female');
     const sampleParts = []; let sampleLength = 0; let sampleRate = 22050;
     for (let i = 0; i < dialogue.length; i++) {
-      const voiceId = KOKORO_VOICE_IDS[dialogue[i].speaker] || KOKORO_VOICE_IDS.female;
+      const voiceId = getSceneVoiceId(scene, dialogue[i].speaker);
       const outputPart = await tts(dialogue[i].text, voiceId);
       const samples = outputPart.audio instanceof Float32Array ? outputPart.audio : Float32Array.from(outputPart.audio || []);
       sampleRate = Number(outputPart.sampling_rate) || sampleRate; sampleParts.push(samples); sampleLength += samples.length;
@@ -3736,7 +3750,8 @@ async function generateTtsSample() {
     ui.ttsSamplePlayer.src = makeUrl(blob);
     ui.ttsSamplePlayer.classList.remove('hidden');
     ui.ttsSamplePlayer.load();
-    status('Muestra TTS lista · Kokoro Dora + Alex (español)', 'Usá el reproductor que aparece debajo para escuchar esta escena.');
+    const selectedVoices = [...new Set(dialogue.map((line) => KOKORO_VOICE_NAMES[getSceneVoiceId(scene, line.speaker)] || 'Kokoro'))].join(' + ');
+    status('Muestra TTS lista · ' + selectedVoices, 'Escuchá la muestra y cambiá las voces de cada personaje para compararlas.');
   } catch (error) {
     console.error('[Isle Survivors Studio TTS sample]', error);
     status('No se pudo generar la muestra TTS', error.message || 'Revisá la conexión y volvé a intentar.');
@@ -4014,6 +4029,14 @@ ui.subtitle.addEventListener('input', () => patchSelected({ subtitle: ui.subtitl
 ui.voiceSpeaker?.addEventListener('change', () => {
   invalidateGeneratedNarration();
   patchSelected({ voiceSpeaker: ui.voiceSpeaker.value });
+});
+ui.femaleVoice?.addEventListener('change', () => {
+  invalidateGeneratedNarration();
+  patchSelected({ femaleVoiceId: ui.femaleVoice.value });
+});
+ui.maleVoice?.addEventListener('change', () => {
+  invalidateGeneratedNarration();
+  patchSelected({ maleVoiceId: ui.maleVoice.value });
 });
 ui.voiceText.addEventListener('input', () => {
   invalidateGeneratedNarration();
