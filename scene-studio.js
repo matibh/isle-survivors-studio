@@ -131,11 +131,11 @@ function refreshPreviewPlaybackControl() {
   }
   if (ui.previewAudioStatus && !state.playing) {
     if (!hasScenes) ui.previewAudioStatus.textContent = 'La vista previa aparecerá al cargar el proyecto.';
-    else if (state.audioGenerating) ui.previewAudioStatus.textContent = 'Preparando a Claude… la vista previa se habilita cuando la narración esté lista.';
+    else if (state.audioGenerating) ui.previewAudioStatus.textContent = 'Preparando Kokoro… la vista previa se habilita cuando la narración esté lista.';
     else if (waiting) ui.previewAudioStatus.textContent = /^ERROR TTS/.test(ui.narrationLabel?.textContent || '')
       ? 'No se pudo generar la voz. Corregí el error y reintentá el TTS.'
       : 'La narración todavía no está lista. No se reproducirá una vista previa silenciosa.';
-    else if (ready) ui.previewAudioStatus.textContent = 'Claude lista · voz y subtítulos sincronizados.';
+    else if (ready) ui.previewAudioStatus.textContent = 'Kokoro listo · voz Dora y subtítulos sincronizados.';
     else ui.previewAudioStatus.textContent = 'Vista previa visual · este proyecto no tiene narración.';
   }
 }
@@ -3100,7 +3100,7 @@ function playPreview() {
   if (!state.project?.scenes.length || state.playing || state.audioGenerating) return;
   if (hasNarrationText() && !hasReadyNarration()) {
     refreshPreviewPlaybackControl();
-    status('Narración todavía no disponible', 'Esperá a que Claude termine de generarse. No se va a reproducir el montaje en silencio.');
+    status('Narración todavía no disponible', 'Esperá a que Kokoro termine de generarse. No se va a reproducir el montaje en silencio.');
     return;
   }
   state.playing = true;
@@ -3110,7 +3110,7 @@ function playPreview() {
   const audioStart = syncPreviewAudio(state.currentTime);
   ui.play.textContent = 'Ⅱ Pausar';
   if (ui.previewAudioStatus) ui.previewAudioStatus.textContent = hasReadyNarration()
-    ? 'Iniciando narración de Claude y subtítulos…'
+    ? 'Iniciando narración Kokoro y subtítulos…'
     : 'Reproduciendo vista previa.';
   void audioStart.then((results) => {
     const narration = results.find((result) => result.key === 'narration');
@@ -3126,7 +3126,7 @@ function playPreview() {
     }
     if (state.playing && ui.previewAudioStatus) {
       ui.previewAudioStatus.textContent = narration
-        ? 'Reproduciendo voz de Claude · subtítulos sincronizados.'
+        ? 'Reproduciendo voz Dora · subtítulos sincronizados.'
         : 'Reproduciendo vista previa.';
     }
   });
@@ -3191,7 +3191,7 @@ function schedulePopcornSoundEffects(audioContext,destination) {
 
 async function recordCanvas(visualStyle = null, progressStart = 0, progressSpan = 36) {
   if (hasNarrationText() && !hasReadyNarration()) {
-    throw new Error('No se puede renderizar sin la pista TTS. Generá la voz de Claude y esperá a que figure como lista.');
+    throw new Error('No se puede renderizar sin la pista TTS. Generá la voz Kokoro y esperá a que figure como lista.');
   }
   const previousRenderStyle = state.renderStyleOverride;
   state.renderStyleOverride = visualStyle || previousRenderStyle;
@@ -3328,140 +3328,131 @@ function createOriginalMusic(duration) {
   return encodeMonoWav(samples, sampleRate);
 }
 
-let piperWorker = null;
-let piperWorkerReadyPromise = null;
-let piperWorkerReadyResolve = null;
-let piperWorkerReadyReject = null;
-let piperWorkerInitTimer = null;
-let piperRequestId = 0;
-const piperPendingRequests = new Map();
-const PIPER_INIT_TIMEOUT_MS = 180000;
-const PIPER_REQUEST_TIMEOUT_MS = 90000;
+let kokoroWorker = null;
+let kokoroReadyPromise = null;
+let kokoroReadyResolve = null;
+let kokoroReadyReject = null;
+let kokoroInitTimer = null;
+let kokoroRequestId = 0;
+const kokoroPendingRequests = new Map();
+const KOKORO_INIT_TIMEOUT_MS = 600000;
+const KOKORO_REQUEST_TIMEOUT_MS = 150000;
+const KOKORO_VOICE_ID = 'ef_dora';
 
-function clearPiperPendingTimer(pending) {
+function clearKokoroPendingTimer(pending) {
   if (pending?.timer) clearTimeout(pending.timer);
 }
-function failPiperWorker(error) {
-  if (piperWorkerInitTimer) clearTimeout(piperWorkerInitTimer);
-  piperWorkerInitTimer = null;
-  piperWorkerReadyReject?.(error);
-  piperWorkerReadyResolve = null;
-  piperWorkerReadyReject = null;
-  for (const pending of piperPendingRequests.values()) {
-    clearPiperPendingTimer(pending);
+
+function failKokoroWorker(error) {
+  if (kokoroInitTimer) clearTimeout(kokoroInitTimer);
+  kokoroInitTimer = null;
+  kokoroReadyReject?.(error);
+  kokoroReadyResolve = null;
+  kokoroReadyReject = null;
+  for (const pending of kokoroPendingRequests.values()) {
+    clearKokoroPendingTimer(pending);
     pending.reject(error);
   }
-  piperPendingRequests.clear();
-  piperWorker?.terminate();
-  piperWorker = null;
-  piperWorkerReadyPromise = null;
+  kokoroPendingRequests.clear();
+  kokoroWorker?.terminate();
+  kokoroWorker = null;
+  kokoroReadyPromise = null;
 }
-function ensurePiperWorker() {
-  if (!piperWorker) {
-    piperWorker = new Worker('/piper-worker.js?v=claude-high-cache-20261203');
-    piperWorker.onmessage = (event) => {
+
+function ensureKokoroWorker() {
+  if (!kokoroWorker) {
+    kokoroWorker = new Worker('/kokoro-worker.js?v=kokoro-82m-20261203', { type: 'module' });
+    kokoroWorker.onmessage = (event) => {
       const data = event.data || {};
       if (data.type === 'progress') {
-        const label = data.label || 'Preparando voz…';
+        const label = data.label || 'Preparando voz Kokoro…';
         const percent = Number(data.percent) || 0;
-        const roundedPercent = Math.round(percent);
-        const buttonLabel = label
-          .replace('Descargando el motor TTS…', 'Cargando motor')
-          .replace('Preparando el fonemizador…', 'Preparando fonemizador')
-          .replace('Inicializando el conversor de texto a voz…', 'Inicializando TTS')
-          .replace('Cargando el perfil de voz Claude…', 'Cargando Claude')
-          .replace('Descargando el modelo neuronal de Claude…', 'Descargando Claude')
-          .replace('Cargando el modelo en memoria (puede tardar un poco)…', 'Activando Claude')
-          .replace('Modelo Claude recuperado de caché local', 'Claude desde caché');
         updateProgress(label, percent);
-        if (ui.ttsNarrationStatus) ui.ttsNarrationStatus.textContent = label + ' · ' + roundedPercent + '%';
-        if (state.audioGenerating && !state.playing && ui.play) {
-          ui.play.textContent = buttonLabel + ' · ' + roundedPercent + '%';
-        }
-        if (state.audioGenerating && !state.playing && ui.previewAudioStatus) {
-          ui.previewAudioStatus.textContent = label + ' · ' + roundedPercent + '%';
-        }
+        if (ui.ttsNarrationStatus) ui.ttsNarrationStatus.textContent = label;
+        if (state.audioGenerating && !state.playing && ui.play) ui.play.textContent = 'Kokoro · preparando voz…';
+        if (state.audioGenerating && !state.playing && ui.previewAudioStatus) ui.previewAudioStatus.textContent = label;
         return;
       }
       if (data.type === 'ready') {
-        if (piperWorkerInitTimer) clearTimeout(piperWorkerInitTimer);
-        piperWorkerInitTimer = null;
-        piperWorkerReadyResolve?.();
-        piperWorkerReadyResolve = null;
-        piperWorkerReadyReject = null;
-        if (ui.ttsNarrationStatus) ui.ttsNarrationStatus.textContent = 'Motor de Claude listo · preparando las frases…';
-        if (state.audioGenerating && !state.playing && ui.play) ui.play.textContent = 'Claude lista · armando narración…';
-        if (state.audioGenerating && !state.playing && ui.previewAudioStatus) ui.previewAudioStatus.textContent = 'Motor de voz listo · ahora se sintetizan las 17 frases.';
+        if (kokoroInitTimer) clearTimeout(kokoroInitTimer);
+        kokoroInitTimer = null;
+        kokoroReadyResolve?.(data);
+        kokoroReadyResolve = null;
+        kokoroReadyReject = null;
+        const backend = data.backend === 'GPU' ? 'GPU' : 'CPU';
+        if (ui.ttsNarrationStatus) ui.ttsNarrationStatus.textContent = 'Kokoro listo · Dora (español) · aceleración ' + backend + '.';
+        if (state.audioGenerating && !state.playing && ui.play) ui.play.textContent = 'Kokoro listo · generando narración…';
+        if (state.audioGenerating && !state.playing && ui.previewAudioStatus) ui.previewAudioStatus.textContent = 'Voz neural Kokoro lista · ahora se sintetizan las frases.';
         return;
       }
       if (data.type === 'audio') {
-        const pending = piperPendingRequests.get(data.id);
+        const pending = kokoroPendingRequests.get(data.id);
         if (pending) {
-          clearPiperPendingTimer(pending);
-          piperPendingRequests.delete(data.id);
+          clearKokoroPendingTimer(pending);
+          kokoroPendingRequests.delete(data.id);
           pending.resolve({ audio: data.audio, sampling_rate: data.sampleRate });
         }
         return;
       }
       if (data.type === 'error') {
-        const error = new Error(data.error || 'Falló el motor de voz.');
+        const error = new Error(data.error || 'Falló el motor Kokoro.');
         if (data.id == null) {
-          failPiperWorker(error);
+          failKokoroWorker(error);
         } else {
-          const pending = piperPendingRequests.get(data.id);
+          const pending = kokoroPendingRequests.get(data.id);
           if (pending) {
-            clearPiperPendingTimer(pending);
-            piperPendingRequests.delete(data.id);
+            clearKokoroPendingTimer(pending);
+            kokoroPendingRequests.delete(data.id);
             pending.reject(error);
           }
         }
       }
     };
-    piperWorker.onerror = (event) => {
-      failPiperWorker(new Error(event.message || 'El trabajador de voz se detuvo inesperadamente.'));
+    kokoroWorker.onerror = (event) => {
+      failKokoroWorker(new Error(event.message || 'El trabajador Kokoro se detuvo inesperadamente.'));
     };
-    piperWorker.onmessageerror = () => {
-      failPiperWorker(new Error('El navegador no pudo recibir los datos del motor TTS.'));
+    kokoroWorker.onmessageerror = () => {
+      failKokoroWorker(new Error('El navegador no pudo recibir los datos del motor Kokoro.'));
     };
-    piperWorkerReadyPromise = new Promise((resolve, reject) => {
-      piperWorkerReadyResolve = resolve;
-      piperWorkerReadyReject = reject;
+    kokoroReadyPromise = new Promise((resolve, reject) => {
+      kokoroReadyResolve = resolve;
+      kokoroReadyReject = reject;
     });
-    piperWorkerInitTimer = setTimeout(() => {
-      failPiperWorker(new Error('Claude tardó más de 3 minutos en inicializarse. Revisá la conexión, recargá Isle Survivors Studio y reintentá; el editor ya no quedará esperando indefinidamente.'));
-    }, PIPER_INIT_TIMEOUT_MS);
+    kokoroInitTimer = setTimeout(() => {
+      failKokoroWorker(new Error('Kokoro tardó más de 10 minutos en inicializarse. Revisá la conexión, recargá el estudio y reintentá.'));
+    }, KOKORO_INIT_TIMEOUT_MS);
     try {
-      piperWorker.postMessage({ type: 'init' });
+      kokoroWorker.postMessage({ type: 'init' });
     } catch (error) {
-      failPiperWorker(new Error('No se pudo iniciar el trabajador de voz: ' + (error.message || error)));
+      failKokoroWorker(new Error('No se pudo iniciar Kokoro: ' + (error.message || error)));
     }
   }
-  return piperWorkerReadyPromise;
+  return kokoroReadyPromise;
 }
 
 async function getSpanishTtsPipeline() {
-  await ensurePiperWorker();
+  await ensureKokoroWorker();
   return (text) => new Promise((resolve, reject) => {
-    if (!piperWorker) {
-      reject(new Error('El motor de voz se cerró antes de sintetizar la frase. Volvé a intentar.'));
+    if (!kokoroWorker) {
+      reject(new Error('El motor Kokoro se cerró antes de sintetizar la frase. Volvé a intentar.'));
       return;
     }
-    const id = ++piperRequestId;
+    const id = ++kokoroRequestId;
     const pending = { resolve, reject, timer: null };
     pending.timer = setTimeout(() => {
-      if (!piperPendingRequests.has(id)) return;
-      piperPendingRequests.delete(id);
-      const error = new Error('Claude no respondió al generar una frase en 90 segundos. Se reinició el motor para evitar que quede colgado; volvé a generar la voz.');
+      if (!kokoroPendingRequests.has(id)) return;
+      kokoroPendingRequests.delete(id);
+      const error = new Error('Kokoro no respondió en 150 segundos al sintetizar esta frase.');
       reject(error);
-      failPiperWorker(error);
-    }, PIPER_REQUEST_TIMEOUT_MS);
-    piperPendingRequests.set(id, pending);
+      failKokoroWorker(error);
+    }, KOKORO_REQUEST_TIMEOUT_MS);
+    kokoroPendingRequests.set(id, pending);
     try {
-      piperWorker.postMessage({ type: 'synthesize', id, text });
+      kokoroWorker.postMessage({ type: 'synthesize', id, text, voiceId: KOKORO_VOICE_ID });
     } catch (error) {
-      clearPiperPendingTimer(pending);
-      piperPendingRequests.delete(id);
-      reject(new Error('No se pudo enviar el texto al motor TTS: ' + (error.message || error)));
+      clearKokoroPendingTimer(pending);
+      kokoroPendingRequests.delete(id);
+      reject(new Error('No se pudo enviar el texto al motor Kokoro: ' + (error.message || error)));
     }
   });
 }
@@ -3513,7 +3504,7 @@ function openNarrationCache() {
 async function narrationCacheKeyForProject(project) {
   if (!window.crypto?.subtle || !window.TextEncoder) return '';
   const signature = {
-    engine: 'piper-claude-high-dynamic-v1',
+    engine: 'kokoro-82m-ef-dora-v1',
     scenes: (project?.scenes || []).map((scene) => ({
       id: String(scene.id || ''),
       text: String(scene.voiceText || '').trim(),
@@ -3521,7 +3512,7 @@ async function narrationCacheKeyForProject(project) {
     }))
   };
   const digest = await window.crypto.subtle.digest('SHA-256', new TextEncoder().encode(JSON.stringify(signature)));
-  return 'claude-high-dynamic-v1:' + Array.from(new Uint8Array(digest), (byte) => byte.toString(16).padStart(2, '0')).join('');
+  return 'kokoro-82m-ef-dora-v1:' + Array.from(new Uint8Array(digest), (byte) => byte.toString(16).padStart(2, '0')).join('');
 }
 
 async function readNarrationCache(key) {
@@ -3588,8 +3579,8 @@ async function generateNarrationTrack() {
       ui.ttsNarrationPlayer.load();
     }
     state.project.audio.narration = 'generated:narracion-espanol.wav';
-    ui.narrationLabel.textContent = 'Narración femenina · Claude (México)';
-    if (ui.ttsNarrationStatus) ui.ttsNarrationStatus.textContent = 'Narración recuperada de la caché local · Claude (México) · ' + Math.round(cached.blob.size / 1024) + ' KB.';
+    ui.narrationLabel.textContent = 'Voz neural femenina · Kokoro Dora (español)';
+    if (ui.ttsNarrationStatus) ui.ttsNarrationStatus.textContent = 'Narración recuperada de la caché local · Kokoro Dora · ' + Math.round(cached.blob.size / 1024) + ' KB.';
     status(state.project.title, 'Voz recuperada de caché local · no hace falta volver a sintetizarla.');
     return true;
   }
@@ -3606,14 +3597,14 @@ async function generateNarrationTrack() {
     const sentenceParts = [];
     const captions = [];
     let sceneSampleCount = 0;
-    status('Generando voz femenina · escena ' + (i + 1) + ' de ' + items.length, 'Claude habla una oración por vez; los subtítulos se sincronizan con cada fragmento de audio.');
+    status('Generando voz femenina · escena ' + (i + 1) + ' de ' + items.length, 'Kokoro sintetiza cada oración por separado y sincroniza los subtítulos con el audio.');
 
     for (let j = 0; j < sentences.length; j++) {
-      const sentenceLabel = 'Claude · frase ' + (completedSentences + 1) + ' de ' + totalSentences;
+      const sentenceLabel = 'Dora · frase ' + (completedSentences + 1) + ' de ' + totalSentences;
       const sentencePercent = 10 + (completedSentences / totalSentences) * 82;
       updateProgress(sentenceLabel, sentencePercent);
       if (ui.ttsNarrationStatus) ui.ttsNarrationStatus.textContent = sentenceLabel + ' · sintetizando audio…';
-      if (ui.play && !state.playing) ui.play.textContent = 'Claude · frase ' + (completedSentences + 1) + '/' + totalSentences;
+      if (ui.play && !state.playing) ui.play.textContent = 'Dora · frase ' + (completedSentences + 1) + '/' + totalSentences;
       if (ui.previewAudioStatus && !state.playing) ui.previewAudioStatus.textContent = sentenceLabel + ' · sintetizando audio…';
       const output = await tts(sentences[j]);
       const audio = output?.audio;
@@ -3672,9 +3663,9 @@ async function generateNarrationTrack() {
   state.audioUrls.narration = makeUrl(blob);
   state.audioFiles.narration = new File([blob], 'narracion-espanol.wav', { type: 'audio/wav' });
   if (ui.ttsNarrationPlayer) { ui.ttsNarrationPlayer.pause(); ui.ttsNarrationPlayer.src = state.audioUrls.narration; ui.ttsNarrationPlayer.classList.remove('hidden'); ui.ttsNarrationPlayer.load(); }
-  if (ui.ttsNarrationStatus) ui.ttsNarrationStatus.textContent = 'Narración generada · Claude (México) · ' + Math.round(blob.size / 1024) + ' KB · tocá reproducir para escuchar.';
+  if (ui.ttsNarrationStatus) ui.ttsNarrationStatus.textContent = 'Narración generada · Kokoro Dora · ' + Math.round(blob.size / 1024) + ' KB · tocá reproducir para escuchar.';
   state.project.audio.narration = 'generated:narracion-espanol.wav';
-  ui.narrationLabel.textContent = 'Narración femenina · Claude (México)';
+  ui.narrationLabel.textContent = 'Voz neural femenina · Kokoro Dora (español)';
   return true;
 }
 
@@ -3699,7 +3690,7 @@ async function generateTtsSample() {
   ui.testTts.disabled = true;
   ui.testTts.textContent = 'Generando muestra…';
   try {
-    status('Generando muestra TTS · Claude', 'Convirtiendo el texto de la escena en voz femenina mexicana.');
+    status('Generando muestra TTS · Kokoro', 'Convirtiendo el texto de la escena en voz neural femenina en español.');
     const tts = await getSpanishTtsPipeline();
     const output = await tts(text);
     const blob = encodeMonoWav(output.audio, Number(output.sampling_rate) || 22050);
@@ -3707,7 +3698,7 @@ async function generateTtsSample() {
     ui.ttsSamplePlayer.src = makeUrl(blob);
     ui.ttsSamplePlayer.classList.remove('hidden');
     ui.ttsSamplePlayer.load();
-    status('Muestra TTS lista · Claude (México)', 'Usá el reproductor que aparece debajo para escuchar esta escena.');
+    status('Muestra TTS lista · Kokoro Dora (español)', 'Usá el reproductor que aparece debajo para escuchar esta escena.');
   } catch (error) {
     console.error('[Isle Survivors Studio TTS sample]', error);
     status('No se pudo generar la muestra TTS', error.message || 'Revisá la conexión y volvé a intentar.');
@@ -3754,7 +3745,7 @@ async function prepareAutomaticAudio(forceNarration = false) {
   if (ui.ttsNarrationPlayer) ui.ttsNarrationPlayer.classList.toggle('hidden', !hasNarration);
   const hasMusic = Boolean(state.audioFiles.music);
   const pieces = [state.project.scenes.length + ' escenas listas', hasNarration ? 'voz generada' : 'voz pendiente', hasMusic ? 'música original lista' : 'música pendiente'];
-  status(state.project.title, hasNarration ? pieces.join(' · ') + ' · editá y exportá el MP4' : 'TTS no generado: ' + (narrationError || 'probá generar nuevamente la voz Claude.'));
+  status(state.project.title, hasNarration ? pieces.join(' · ') + ' · editá y exportá el MP4' : 'TTS no generado: ' + (narrationError || 'probá generar nuevamente la voz Kokoro.'));
 }
 
 function safeFilename(value) {
@@ -4083,7 +4074,7 @@ async function autoLoadSharedProject() {
       const key = await narrationCacheKeyForProject(manifest);
       const savedNarration = key ? await readNarrationCache(key) : null;
       if (!(savedNarration?.blob instanceof Blob)) {
-        void ensurePiperWorker().catch((error) => console.warn('[Isle Survivors Studio TTS warmup]', error));
+        void ensureKokoroWorker().catch((error) => console.warn('[Isle Survivors Studio Kokoro warmup]', error));
       }
     }
 
@@ -4093,7 +4084,7 @@ async function autoLoadSharedProject() {
       const heading = document.querySelector('.page-heading');
       if (heading) heading.classList.add('hidden');
       document.querySelector('#sceneStudio')?.scrollIntoView({ block: 'start' });
-      ui.narrationLabel.textContent = state.audioFiles.narration ? 'Narración lista' : 'Voz femenina pendiente · Claude';
+      ui.narrationLabel.textContent = state.audioFiles.narration ? 'Narración lista' : 'Voz femenina pendiente · Kokoro Dora';
       ui.musicLabel.textContent = state.audioFiles.music ? 'Música lista' : 'Preparando música…';
       ui.regenNarration.textContent = state.audioFiles.narration ? '↻ Regenerar voz femenina' : '▶ Generar voz femenina';
       ensureMusicTrack();
