@@ -1141,12 +1141,13 @@ async function prepareThree() {
     import('three/addons/utils/SkeletonUtils.js')
   ]);
   const loader = new GLTFLoader();
-  const [hero, archer] = await Promise.all([
+  const [hero, archer, explorer] = await Promise.all([
     loader.loadAsync('/assets/models/base-animations.glb'),
-    loader.loadAsync('/assets/models/skeleton-animations.glb')
+    loader.loadAsync('/assets/models/skeleton-animations.glb'),
+    loader.loadAsync('/assets/models/explorer-animations.glb')
   ]);
   state.skeletonClone = skeletonUtils.clone;
-  state.isleModels = { hero, archer };
+  state.isleModels = { hero, archer, explorer };
 }
 function ensureRenderer() {
   if (!THREE) throw new Error('Three.js todavía no está cargado.');
