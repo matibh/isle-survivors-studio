@@ -548,8 +548,8 @@ function normalizeProject(input) {
     title: String(scene.title || ('Escena ' + (index + 1))).slice(0, 100),
     voiceText: String(scene.voiceText || '').slice(0, 1800),
     voiceSpeaker: scene.voiceSpeaker === 'male' ? 'male' : 'female',
-    femaleVoiceId: 'ef_dora',
-    maleVoiceId: ['em_alex', 'em_santa'].includes(scene.maleVoiceId) ? scene.maleVoiceId : 'em_alex',
+    femaleVoiceId: KOKORO_VOICE_CATALOG.some((voice) => voice.locale === 'Español' && voice.id === scene.femaleVoiceId) ? scene.femaleVoiceId : 'ef_dora',
+    maleVoiceId: KOKORO_VOICE_CATALOG.some((voice) => voice.locale === 'Español' && voice.id === scene.maleVoiceId) ? scene.maleVoiceId : 'em_alex',
     subtitle: String(scene.subtitle || '').slice(0, 220),
     highlight: String(scene.highlight || '').slice(0, 60),
     kicker: String(scene.kicker || '').slice(0, 50),
@@ -3680,36 +3680,39 @@ const KOKORO_ALLOWED_VOICE_IDS = new Set(KOKORO_VOICE_CATALOG.map((voice) => voi
 const KOKORO_SPEAKER_NAMES = { female: 'Exploradora', male: 'Explorador' };
 function getSceneVoiceId(scene, speaker) {
   const selected = speaker === 'male' ? scene?.maleVoiceId : scene?.femaleVoiceId;
-  const voice = KOKORO_VOICE_CATALOG.find((entry) => entry.id === selected && entry.gender === speaker && entry.locale === 'Español');
+  const voice = KOKORO_VOICE_CATALOG.find((entry) => entry.id === selected && entry.locale === 'Español');
   return voice?.id || KOKORO_VOICE_IDS[speaker] || KOKORO_VOICE_IDS.female;
 }
 function populateKokoroVoiceSelectors(runtimeVoices = []) {
   const runtimeIds = new Set(runtimeVoices.map((voice) => voice.voiceId).filter(Boolean));
   const hasRuntimeList = runtimeIds.size > 0;
-  for (const [select, gender, fallback] of [
-    [ui.femaleVoice, 'female', 'ef_dora'],
-    [ui.maleVoice, 'male', 'em_alex']
+  const spanishVoices = KOKORO_VOICE_CATALOG.filter((entry) =>
+    entry.locale === 'Español' && (!hasRuntimeList || runtimeIds.has(entry.id))
+  );
+
+  for (const [select, fallback] of [
+    [ui.femaleVoice, 'ef_dora'],
+    [ui.maleVoice, 'em_alex']
   ]) {
     if (!select) continue;
     const previous = select.value || fallback;
     select.replaceChildren();
-    let group = null;
-    let activeLocale = '';
-    for (const voice of KOKORO_VOICE_CATALOG.filter((entry) => entry.locale === 'Español' && entry.gender === gender && (!hasRuntimeList || runtimeIds.has(entry.id)))) {
-      if (voice.locale !== activeLocale) {
-        activeLocale = voice.locale;
-        group = document.createElement('optgroup');
-        group.label = voice.locale;
-        select.appendChild(group);
-      }
+
+    const group = document.createElement('optgroup');
+    group.label = 'Español · todas las voces';
+    select.appendChild(group);
+
+    for (const voice of spanishVoices) {
       const option = document.createElement('option');
       option.value = voice.id;
       const runtime = runtimeVoices.find((entry) => entry.voiceId === voice.id);
       const displayName = runtime?.displayName || voice.name;
-      option.textContent = `${displayName} · ${voice.id}`;
-      option.title = `${displayName} — ${voice.locale} (${gender === 'female' ? 'femenina' : 'masculina'})`;
+      const genderLabel = voice.gender === 'female' ? 'Femenina' : 'Masculina';
+      option.textContent = `${displayName} · ${genderLabel}`;
+      option.title = `${displayName} — Español (${genderLabel.toLowerCase()}) · ${voice.id}`;
       group.appendChild(option);
     }
+
     select.value = [...select.options].some((option) => option.value === previous) ? previous : fallback;
   }
 }
