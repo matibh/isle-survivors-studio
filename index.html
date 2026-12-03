@@ -145,7 +145,9 @@
                 </div>
                 <label>Texto principal<input id="sceneTitleInput" type="text" maxlength="100" placeholder="Título en pantalla"></label>
                 <label>Texto secundario<textarea id="sceneSubtitleInput" rows="2" maxlength="220" placeholder="Contexto, fecha o explicación breve"></textarea></label>
-                <label>Texto de narración<textarea id="sceneVoiceTextInput" rows="3" maxlength="1800" placeholder="Narración de esta escena"></textarea></label>
+                <label>Voz principal de esta escena<select id="sceneVoiceSpeakerInput"><option value="female">Exploradora · voz femenina (Dora)</option><option value="male">Explorador · voz masculina (Alex)</option></select></label>
+                <label>Diálogo de personajes<textarea id="sceneVoiceTextInput" rows="4" maxlength="1800" placeholder="HOMBRE: ¿Estás bien?&#10;MUJER: Sí, no fue nada."></textarea></label>
+                <small class="scene-field-hint">Podés asignar una voz a toda la escena o alternar por línea con HOMBRE: y MUJER:. No hay narradora en off.</small>
                 <label>Subtítulos sincronizados<textarea id="sceneCaptionsInput" rows="4" placeholder="0.0 | 2.4 | Texto del subtítulo&#10;2.4 | 4.8 | Siguiente frase"></textarea></label>
                 <small class="scene-field-hint">Una línea por subtítulo: inicio | fin | texto. Los tiempos son relativos a esta escena.</small>
                 <div class="scene-form-grid">
@@ -164,8 +166,8 @@
               </div>
             </section>
             <section class="scene-audio-panel">
-              <div class="scene-inspector-head"><div><span class="scene-rail-kicker">TEXT TO SPEECH · TTS</span><strong>Voz femenina y música</strong></div><span class="scene-audio-note">KOKORO · DORA · ESPAÑOL</span></div>
-              <p class="tts-description">Voz neural femenina en español generada en tu navegador con Kokoro. Sin API, suscripción ni créditos; la primera carga descarga el modelo abierto (aprox. 295 MB) y luego se reutiliza la caché local.</p>
+              <div class="scene-inspector-head"><div><span class="scene-rail-kicker">TEXT TO SPEECH · TTS</span><strong>Voces de los protagonistas y música</strong></div><span class="scene-audio-note">KOKORO · DORA + ALEX · ESPAÑOL</span></div>
+              <p class="tts-description">Dos voces neurales en español generadas localmente con Kokoro: Dora para la exploradora y Alex para el explorador. Escribí diálogos alternados con HOMBRE: y MUJER:. Sin narradora en off, API, suscripción ni créditos; el modelo se descarga una sola vez y se reutiliza la caché.</p>
               <div class="tts-actions">
                 <button type="button" id="testTtsBtn" class="studio-secondary">▶ Generar muestra TTS</button>
                 <button type="button" id="regenerateNarrationBtn" class="studio-secondary">↻ Generar voz completa</button>

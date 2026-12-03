@@ -66,6 +66,7 @@ const ui = {
   title: $('sceneTitleInput'),
   subtitle: $('sceneSubtitleInput'),
   voiceText: $('sceneVoiceTextInput'),
+  voiceSpeaker: $('sceneVoiceSpeakerInput'),
   regenNarration: $('regenerateNarrationBtn'),
   testTts: $('testTtsBtn'),
   ttsSamplePlayer: $('ttsSamplePlayer'),
@@ -218,6 +219,7 @@ function normalizeProject(input) {
     duration: Math.max(1, Math.min(90, Number(scene.duration) || 5)),
     title: String(scene.title || ('Escena ' + (index + 1))).slice(0, 100),
     voiceText: String(scene.voiceText || '').slice(0, 1800),
+    voiceSpeaker: scene.voiceSpeaker === 'male' ? 'male' : 'female',
     subtitle: String(scene.subtitle || '').slice(0, 220),
     highlight: String(scene.highlight || '').slice(0, 60),
     kicker: String(scene.kicker || '').slice(0, 50),
@@ -2934,6 +2936,7 @@ function updateInspector() {
   ui.title.value = scene.title;
   ui.subtitle.value = scene.subtitle;
   ui.voiceText.value = scene.voiceText || '';
+  if (ui.voiceSpeaker) ui.voiceSpeaker.value = scene.voiceSpeaker || 'female';
   ui.kicker.value = scene.kicker;
   ui.accent.value = scene.accent;
   ui.preset.value = scene.preset;
@@ -3338,7 +3341,8 @@ let kokoroRequestId = 0;
 const kokoroPendingRequests = new Map();
 const KOKORO_INIT_TIMEOUT_MS = 600000;
 const KOKORO_REQUEST_TIMEOUT_MS = 150000;
-const KOKORO_VOICE_ID = 'ef_dora';
+const KOKORO_VOICE_IDS = { female: 'ef_dora', male: 'em_alex' };
+const KOKORO_SPEAKER_NAMES = { female: 'Exploradora', male: 'Explorador' };
 
 function clearKokoroPendingTimer(pending) {
   if (pending?.timer) clearTimeout(pending.timer);
@@ -3362,7 +3366,7 @@ function failKokoroWorker(error) {
 
 function ensureKokoroWorker() {
   if (!kokoroWorker) {
-    kokoroWorker = new Worker('/kokoro-worker.js?v=kokoro-82m-20261203-esm-wasm-fix', { type: 'module' });
+    kokoroWorker = new Worker('/kokoro-worker.js?v=kokoro-classic-dialogue-20261203');
     kokoroWorker.onmessage = (event) => {
       const data = event.data || {};
       if (data.type === 'progress') {
@@ -3433,7 +3437,7 @@ function ensureKokoroWorker() {
 
 async function getSpanishTtsPipeline() {
   await ensureKokoroWorker();
-  return (text) => new Promise((resolve, reject) => {
+  return (text, voiceId = KOKORO_VOICE_IDS.female) => new Promise((resolve, reject) => {
     if (!kokoroWorker) {
       reject(new Error('El motor Kokoro se cerró antes de sintetizar la frase. Volvé a intentar.'));
       return;
@@ -3449,13 +3453,25 @@ async function getSpanishTtsPipeline() {
     }, KOKORO_REQUEST_TIMEOUT_MS);
     kokoroPendingRequests.set(id, pending);
     try {
-      kokoroWorker.postMessage({ type: 'synthesize', id, text, voiceId: KOKORO_VOICE_ID });
+      kokoroWorker.postMessage({ type: 'synthesize', id, text, voiceId });
     } catch (error) {
       clearKokoroPendingTimer(pending);
       kokoroPendingRequests.delete(id);
       reject(new Error('No se pudo enviar el texto al motor Kokoro: ' + (error.message || error)));
     }
   });
+}
+
+function parseDialogueLines(text, defaultSpeaker = 'female') {
+  const lines = String(text || '').split(/\\r?\\n/).map((line) => line.trim()).filter(Boolean);
+  const output = [];
+  for (const line of lines) {
+    const match = line.match(/^(?:\\[?(HOMBRE|MUJER|EXPLORADOR|EXPLORADORA)\\]?\\s*[:：-])\\s*(.*)$/i);
+    const speaker = match ? (/HOMBRE|EXPLORADOR/i.test(match[1]) ? 'male' : 'female') : defaultSpeaker;
+    const body = (match ? match[2] : line).trim();
+    for (const sentence of splitVoiceSentences(body)) output.push({ text: sentence, speaker });
+  }
+  return output;
 }
 
 function splitVoiceSentences(text) {
@@ -3505,15 +3521,16 @@ function openNarrationCache() {
 async function narrationCacheKeyForProject(project) {
   if (!window.crypto?.subtle || !window.TextEncoder) return '';
   const signature = {
-    engine: 'kokoro-82m-ef-dora-v1',
+    engine: 'kokoro-82m-dialogue-v2',
     scenes: (project?.scenes || []).map((scene) => ({
       id: String(scene.id || ''),
       text: String(scene.voiceText || '').trim(),
+      voiceSpeaker: scene.voiceSpeaker || 'female',
       duration: Math.max(1, Math.min(90, Number(scene.duration) || 1))
     }))
   };
   const digest = await window.crypto.subtle.digest('SHA-256', new TextEncoder().encode(JSON.stringify(signature)));
-  return 'kokoro-82m-ef-dora-v1:' + Array.from(new Uint8Array(digest), (byte) => byte.toString(16).padStart(2, '0')).join('');
+  return 'kokoro-82m-dialogue-v2:' + Array.from(new Uint8Array(digest), (byte) => byte.toString(16).padStart(2, '0')).join('');
 }
 
 async function readNarrationCache(key) {
@@ -3580,34 +3597,36 @@ async function generateNarrationTrack() {
       ui.ttsNarrationPlayer.load();
     }
     state.project.audio.narration = 'generated:narracion-espanol.wav';
-    ui.narrationLabel.textContent = 'Voz neural femenina · Kokoro Dora (español)';
-    if (ui.ttsNarrationStatus) ui.ttsNarrationStatus.textContent = 'Narración recuperada de la caché local · Kokoro Dora · ' + Math.round(cached.blob.size / 1024) + ' KB.';
+    ui.narrationLabel.textContent = 'Diálogos · Kokoro Dora + Alex (español)';
+    if (ui.ttsNarrationStatus) ui.ttsNarrationStatus.textContent = 'Diálogos recuperados de la caché local · Dora + Alex · ' + Math.round(cached.blob.size / 1024) + ' KB.';
     status(state.project.title, 'Voz recuperada de caché local · no hace falta volver a sintetizarla.');
     return true;
   }
 
   const tts = await getSpanishTtsPipeline();
-  const totalSentences = items.reduce((sum, item) => sum + Math.max(1, splitVoiceSentences(item.text).length), 0);
+  const totalSentences = items.reduce((sum, item) => sum + Math.max(1, parseDialogueLines(item.text, item.scene.voiceSpeaker).length), 0);
   const segments = [];
   let completedSentences = 0;
   let sampleRate = 22050;
 
   for (let i = 0; i < items.length; i++) {
     const item = items[i];
-    const sentences = splitVoiceSentences(item.text);
+    const sentences = parseDialogueLines(item.text, item.scene.voiceSpeaker);
     const sentenceParts = [];
     const captions = [];
     let sceneSampleCount = 0;
-    status('Generando voz femenina · escena ' + (i + 1) + ' de ' + items.length, 'Kokoro sintetiza cada oración por separado y sincroniza los subtítulos con el audio.');
+    status('Generando diálogos · escena ' + (i + 1) + ' de ' + items.length, 'Kokoro alterna las voces del explorador y la exploradora, y sincroniza los subtítulos.');
 
     for (let j = 0; j < sentences.length; j++) {
-      const sentenceLabel = 'Dora · frase ' + (completedSentences + 1) + ' de ' + totalSentences;
+      const speakerName = KOKORO_SPEAKER_NAMES[sentences[j].speaker] || 'Exploradora';
+      const voiceId = KOKORO_VOICE_IDS[sentences[j].speaker] || KOKORO_VOICE_IDS.female;
+      const sentenceLabel = speakerName + ' · frase ' + (completedSentences + 1) + ' de ' + totalSentences;
       const sentencePercent = 10 + (completedSentences / totalSentences) * 82;
       updateProgress(sentenceLabel, sentencePercent);
       if (ui.ttsNarrationStatus) ui.ttsNarrationStatus.textContent = sentenceLabel + ' · sintetizando audio…';
-      if (ui.play && !state.playing) ui.play.textContent = 'Dora · frase ' + (completedSentences + 1) + '/' + totalSentences;
+      if (ui.play && !state.playing) ui.play.textContent = speakerName + ' · frase ' + (completedSentences + 1) + '/' + totalSentences;
       if (ui.previewAudioStatus && !state.playing) ui.previewAudioStatus.textContent = sentenceLabel + ' · sintetizando audio…';
-      const output = await tts(sentences[j]);
+      const output = await tts(sentences[j].text, voiceId);
       const audio = output?.audio;
       if (!audio || !audio.length) throw new Error('El modelo no devolvió audio para la frase ' + (j + 1) + ' de la escena ' + (item.index + 1) + '.');
       const samples = audio instanceof Float32Array ? audio : Float32Array.from(audio);
@@ -3616,7 +3635,7 @@ async function generateNarrationTrack() {
       const startTime = sceneSampleCount / sampleRate;
       sentenceParts.push(samples);
       sceneSampleCount += samples.length;
-      captions.push({ start: startTime, end: sceneSampleCount / sampleRate, text: sentences[j] });
+      captions.push({ start: startTime, end: sceneSampleCount / sampleRate, text: sentences[j].text });
 
       if (j < sentences.length - 1) {
         const pause = new Float32Array(Math.round(sampleRate * .14));
@@ -3664,7 +3683,7 @@ async function generateNarrationTrack() {
   state.audioUrls.narration = makeUrl(blob);
   state.audioFiles.narration = new File([blob], 'narracion-espanol.wav', { type: 'audio/wav' });
   if (ui.ttsNarrationPlayer) { ui.ttsNarrationPlayer.pause(); ui.ttsNarrationPlayer.src = state.audioUrls.narration; ui.ttsNarrationPlayer.classList.remove('hidden'); ui.ttsNarrationPlayer.load(); }
-  if (ui.ttsNarrationStatus) ui.ttsNarrationStatus.textContent = 'Narración generada · Kokoro Dora · ' + Math.round(blob.size / 1024) + ' KB · tocá reproducir para escuchar.';
+  if (ui.ttsNarrationStatus) ui.ttsNarrationStatus.textContent = 'Diálogos generados · Kokoro Dora + Alex · ' + Math.round(blob.size / 1024) + ' KB · tocá reproducir para escuchar.';
   state.project.audio.narration = 'generated:narracion-espanol.wav';
   ui.narrationLabel.textContent = 'Voz neural femenina · Kokoro Dora (español)';
   return true;
@@ -3691,15 +3710,26 @@ async function generateTtsSample() {
   ui.testTts.disabled = true;
   ui.testTts.textContent = 'Generando muestra…';
   try {
-    status('Generando muestra TTS · Kokoro', 'Convirtiendo el texto de la escena en voz neural femenina en español.');
+    status('Generando muestra TTS · Kokoro', 'Generando la voz asignada a la escena o alternando HOMBRE:/MUJER: en cada línea.');
     const tts = await getSpanishTtsPipeline();
-    const output = await tts(text);
+    const dialogue = parseDialogueLines(text, scene.voiceSpeaker || 'female');
+    const sampleParts = []; let sampleLength = 0; let sampleRate = 22050;
+    for (let i = 0; i < dialogue.length; i++) {
+      const voiceId = KOKORO_VOICE_IDS[dialogue[i].speaker] || KOKORO_VOICE_IDS.female;
+      const outputPart = await tts(dialogue[i].text, voiceId);
+      const samples = outputPart.audio instanceof Float32Array ? outputPart.audio : Float32Array.from(outputPart.audio || []);
+      sampleRate = Number(outputPart.sampling_rate) || sampleRate; sampleParts.push(samples); sampleLength += samples.length;
+      if (i < dialogue.length - 1) { const pause = new Float32Array(Math.round(sampleRate * .18)); sampleParts.push(pause); sampleLength += pause.length; }
+    }
+    const joined = new Float32Array(sampleLength); let sampleOffset = 0;
+    for (const part of sampleParts) { joined.set(part, sampleOffset); sampleOffset += part.length; }
+    const output = { audio: joined, sampling_rate: sampleRate };
     const blob = encodeMonoWav(output.audio, Number(output.sampling_rate) || 22050);
     if (ui.ttsSamplePlayer.src.startsWith('blob:')) URL.revokeObjectURL(ui.ttsSamplePlayer.src);
     ui.ttsSamplePlayer.src = makeUrl(blob);
     ui.ttsSamplePlayer.classList.remove('hidden');
     ui.ttsSamplePlayer.load();
-    status('Muestra TTS lista · Kokoro Dora (español)', 'Usá el reproductor que aparece debajo para escuchar esta escena.');
+    status('Muestra TTS lista · Kokoro Dora + Alex (español)', 'Usá el reproductor que aparece debajo para escuchar esta escena.');
   } catch (error) {
     console.error('[Isle Survivors Studio TTS sample]', error);
     status('No se pudo generar la muestra TTS', error.message || 'Revisá la conexión y volvé a intentar.');
@@ -3740,7 +3770,7 @@ async function prepareAutomaticAudio(forceNarration = false) {
   state.audioGenerating = false;
   ui.regenNarration.disabled = false;
   if (ui.testTts) ui.testTts.disabled = false;
-  ui.regenNarration.textContent = state.audioFiles.narration ? '↻ Regenerar voz femenina' : '↻ Reintentar voz femenina';
+  ui.regenNarration.textContent = state.audioFiles.narration ? '↻ Regenerar diálogos' : '↻ Reintentar diálogos';
   renderAll();
   const hasNarration = Boolean(state.audioFiles.narration);
   if (ui.ttsNarrationPlayer) ui.ttsNarrationPlayer.classList.toggle('hidden', !hasNarration);
@@ -3974,6 +4004,10 @@ ui.duration.addEventListener('change', () => {
 });
 ui.title.addEventListener('input', () => patchSelected({ title: ui.title.value }));
 ui.subtitle.addEventListener('input', () => patchSelected({ subtitle: ui.subtitle.value }));
+ui.voiceSpeaker?.addEventListener('change', () => {
+  invalidateGeneratedNarration();
+  patchSelected({ voiceSpeaker: ui.voiceSpeaker.value });
+});
 ui.voiceText.addEventListener('input', () => {
   invalidateGeneratedNarration();
   patchSelected({ voiceText: ui.voiceText.value });
