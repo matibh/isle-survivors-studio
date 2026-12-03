@@ -1,0 +1,71 @@
+{
+  "schema": "isle-survivors-studio-model-catalog",
+  "version": 1,
+  "models": [
+    {
+      "id": "base-character",
+      "name": "Base Character",
+      "file": "base-animations.glb",
+      "url": "/assets/models/base-animations.glb",
+      "sizeBytes": 227096,
+      "format": "glTF 2.0 binary",
+      "generator": "THREE.GLTFExporter r186",
+      "meshes": 48,
+      "nodes": 62,
+      "role": "Protagonist / armed character rig (visual confirmation pending)",
+      "evidence": [
+        "Node hierarchy contains Weapon and Head",
+        "Includes armed sprint and melee attack clips"
+      ],
+      "animations": [
+        "idle",
+        "walk",
+        "walkRelax",
+        "walkGolem",
+        "march",
+        "sprint",
+        "sprintArmed",
+        "attack",
+        "thrust",
+        "slash",
+        "golpeGolem",
+        "disparo",
+        "disparoM4",
+        "disparoRailgun"
+      ]
+    },
+    {
+      "id": "skeleton-archer",
+      "name": "Skeleton Archer",
+      "file": "skeleton-animations.glb",
+      "sourceFile": "skeleton-animations (1).glb",
+      "url": "/assets/models/skeleton-animations.glb",
+      "sizeBytes": 206692,
+      "format": "glTF 2.0 binary",
+      "generator": "THREE.GLTFExporter r186",
+      "meshes": 19,
+      "nodes": 35,
+      "role": "Skeleton archer / ranged enemy",
+      "evidence": [
+        "Node hierarchy contains StringUp, StringDown and Arrow",
+        "The disparo clip has 20 animation channels"
+      ],
+      "animations": [
+        "idle",
+        "walk",
+        "walkRelax",
+        "walkGolem",
+        "march",
+        "sprint",
+        "sprintArmed",
+        "attack",
+        "thrust",
+        "slash",
+        "golpeGolem",
+        "disparo",
+        "disparoM4",
+        "disparoRailgun"
+      ]
+    }
+  ]
+}
