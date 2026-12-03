@@ -34,7 +34,9 @@ const state = {
   ffmpegProgressStart: 72,
   ffmpegProgressSpan: 27,
   audioGenerating: false,
-  exportMode: 'selected'
+  exportMode: 'selected',
+  isleModels: null,
+  skeletonClone: null
 };
 
 const ui = {
@@ -221,7 +223,8 @@ function normalizeProject(input) {
     kicker: String(scene.kicker || '').slice(0, 50),
     asset: String(scene.asset || ''),
     sourceStart: Math.max(0, Number(scene.sourceStart) || 0),
-    preset: ['voxel-world', 'floating-cubes', 'abstract-orbit', 'prototype-desk', 'influence-archive', 'first-person', 'release-sunset', 'calendar', 'desktop-computer', 'dwarf-fortress', 'rollercoaster', 'dungeon-keeper', 'infiniminer', 'hook-world', 'dev-workbench', 'prototype-blocks', 'block-break', 'mining-cave', 'world-growth', 'crafting-workshop', 'survival-night', 'community-build', 'mojang-studio', 'release-gate', 'creative-finale', 'popcorn-hook', 'popcorn-inside', 'popcorn-pressure', 'popcorn-burst', 'popcorn-finale'].includes(scene.preset) ? scene.preset : 'voxel-world',
+    preset: ['voxel-world', 'floating-cubes', 'abstract-orbit', 'prototype-desk', 'influence-archive', 'first-person', 'release-sunset', 'calendar', 'desktop-computer', 'dwarf-fortress', 'rollercoaster', 'dungeon-keeper', 'infiniminer', 'hook-world', 'dev-workbench', 'prototype-blocks', 'block-break', 'mining-cave', 'world-growth', 'crafting-workshop', 'survival-night', 'community-build', 'mojang-studio', 'release-gate', 'creative-finale', 'popcorn-hook', 'popcorn-inside', 'popcorn-pressure', 'popcorn-burst', 'popcorn-finale', 'isle-practice'].includes(scene.preset) ? scene.preset : 'voxel-world',
+    isleBeat: ['overview', 'hero-walk', 'archer-reveal', 'archer-shot', 'hero-dodge', 'hero-counter', 'final'].includes(scene.isleBeat) ? scene.isleBeat : 'overview',
     background: /^#[0-9a-f]{6}$/i.test(scene.background || '') ? scene.background : '#111827',
     accent: /^#[0-9a-f]{6}$/i.test(scene.accent || '') ? scene.accent : '#a78bfa',
     motion: String(scene.motion || 'slow-zoom'),
@@ -1131,6 +1134,19 @@ function drawGraphic(scene, localTime) {
 async function prepareThree() {
   if (!THREE) THREE = await import('three');
   ensureRenderer();
+  const needsIsleModels = state.project?.scenes?.some((scene) => scene.preset === 'isle-practice');
+  if (!needsIsleModels || state.isleModels) return;
+  const [{ GLTFLoader }, skeletonUtils] = await Promise.all([
+    import('three/addons/loaders/GLTFLoader.js'),
+    import('three/addons/utils/SkeletonUtils.js')
+  ]);
+  const loader = new GLTFLoader();
+  const [hero, archer] = await Promise.all([
+    loader.loadAsync('/assets/models/base-animations.glb'),
+    loader.loadAsync('/assets/models/skeleton-animations.glb')
+  ]);
+  state.skeletonClone = skeletonUtils.clone;
+  state.isleModels = { hero, archer };
 }
 function ensureRenderer() {
   if (!THREE) throw new Error('Three.js todavía no está cargado.');
@@ -1392,6 +1408,46 @@ function buildThreeWorld(sceneData) {
     const panel = new THREE.Mesh(new THREE.PlaneGeometry(width, height), new THREE.MeshBasicMaterial({ map: texture }));
     panel.position.set(x, y, z); group.add(panel); return panel;
   };
+  const createIsleActor = (key, position, yaw, targetHeight, clipName) => {
+    const source = state.isleModels?.[key];
+    if (!source || !state.skeletonClone) throw new Error('No se cargó el modelo GLB: ' + key);
+    const root = state.skeletonClone(source.scene);
+    const sourceBounds = new THREE.Box3().setFromObject(root);
+    const sourceSize = sourceBounds.getSize(new THREE.Vector3());
+    const sourceCenter = sourceBounds.getCenter(new THREE.Vector3());
+    const scale = targetHeight / Math.max(.001, sourceSize.y);
+    root.scale.setScalar(scale);
+    root.position.set(
+      position[0] - sourceCenter.x * scale,
+      -sourceBounds.min.y * scale,
+      position[1] - sourceCenter.z * scale
+    );
+    root.rotation.y = yaw;
+    root.traverse((object) => {
+      if (object.isMesh) {
+        object.castShadow = true;
+        object.receiveShadow = true;
+        if (object.material) {
+          object.material.side = THREE.FrontSide;
+          object.material.needsUpdate = true;
+        }
+      }
+    });
+    group.add(root);
+    const mixer = new THREE.AnimationMixer(root);
+    const clips = source.animations || [];
+    const clip = clips.find((item) => item.name === clipName) || clips.find((item) => item.name === 'idle') || clips[0];
+    let action = null;
+    if (clip) {
+      action = mixer.clipAction(clip);
+      const oneShot = ['slash', 'attack', 'thrust', 'disparo'].includes(clip.name);
+      action.setLoop(oneShot ? THREE.LoopOnce : THREE.LoopRepeat, oneShot ? 1 : Infinity);
+      action.clampWhenFinished = oneShot;
+      action.play();
+    }
+    return { root, mixer, clip, action, start: root.position.clone(), key };
+  };
+
   const addSkyAndClouds = (warm = false) => {
     const cloud = warm ? '#f3d8bd' : '#f0f6f4';
     makeSphere(-8, 12, -17, 2.1, warm ? '#f6bd70' : '#ffe7a6', warm ? '#d98d50' : '#e3bf72');
@@ -1951,6 +2007,105 @@ function buildThreeWorld(sceneData) {
     for (let z = -5; z <= 6; z++) makeCube(5.2, -.03, z * 1.0, '#5c9aa6', [.95, .08, 1.0], { roughness: .32, metalness: .12 });
     cameraBase.x = 10.5; cameraBase.y = 9.4; cameraBase.z = 18;
     cameraTarget.x = 0; cameraTarget.y = 2; cameraTarget.z = -1;
+  } else if (preset === 'isle-practice') {
+    // A compact, stylized tropical training island built for the original game characters.
+    scene.background = new THREE.Color('#a8d9e5');
+    scene.fog = new THREE.Fog('#a8d9e5', 32, 78);
+    const ocean = makePlane('#328b9b', 100, 100, -1.9);
+    ocean.material.color.set('#328b9b');
+    const seabed = new THREE.Mesh(
+      new THREE.CylinderGeometry(18, 16.3, 1.7, 96, 1, false),
+      physical('#806448', .96)
+    );
+    seabed.position.y = -1.0;
+    group.add(seabed);
+    const beach = new THREE.Mesh(new THREE.CircleGeometry(18, 96), physical('#d8c28d', .92));
+    beach.rotation.x = -Math.PI / 2; beach.position.y = -.145; group.add(beach);
+    const lawn = new THREE.Mesh(new THREE.CircleGeometry(15.8, 96), physical('#568d52', .96));
+    lawn.rotation.x = -Math.PI / 2; lawn.position.y = -.105; group.add(lawn);
+    const clearing = new THREE.Mesh(new THREE.CircleGeometry(5.9, 64), physical('#8da65d', .98));
+    clearing.rotation.x = -Math.PI / 2; clearing.position.set(0, -.075, .25); group.add(clearing);
+    // Shallow, concentric water ripples around the island.
+    for (let i = 0; i < 3; i++) {
+      const ripple = new THREE.Mesh(
+        new THREE.TorusGeometry(19.2 + i * 1.55, .035, 6, 128),
+        new THREE.MeshBasicMaterial({ color: i === 1 ? '#80c9c7' : '#a5d9d2', transparent: true, opacity: .34 - i * .06 })
+      );
+      ripple.rotation.x = -Math.PI / 2; ripple.position.y = -1.73 + i * .012; group.add(ripple);
+    }
+    // A curved sandy approach to the training clearing.
+    const pathPoints = [
+      new THREE.Vector3(-1.8, -.045, 15.2), new THREE.Vector3(-1.0, -.035, 11.4),
+      new THREE.Vector3(-.5, -.025, 8.0), new THREE.Vector3(0, -.02, 5.1)
+    ];
+    const pathCurve = new THREE.CatmullRomCurve3(pathPoints);
+    const path = new THREE.Mesh(new THREE.TubeGeometry(pathCurve, 32, .78, 8, false), physical('#c6ab78', .98));
+    group.add(path);
+    // Rounded low-poly palms and broad-leaf trees around the outer ring.
+    const treeSpots = [
+      [-10,-8,1.05],[-7,-12,.88],[-1,-13,1.08],[7,-11,.95],[11,-5,1.0],
+      [12,4,.94],[8,10,1.12],[-7,10,.92],[-12,3,1.08],[-12,-3,.86],[4,-8,.78]
+    ];
+    treeSpots.forEach(([x,z,size], index) => {
+      const trunk = new THREE.Mesh(new THREE.CylinderGeometry(.18*size,.29*size,2.35*size,8), physical('#765139', .92));
+      trunk.position.set(x,1.08*size,z); group.add(trunk);
+      const crownColors = ['#367c4b','#438d50','#5b9c58'];
+      for (let layer=0;layer<3;layer++) {
+        const crown = new THREE.Mesh(
+          new THREE.IcosahedronGeometry((1.08-layer*.12)*size, 1),
+          physical(crownColors[(index+layer)%crownColors.length], .88)
+        );
+        crown.position.set(x + Math.sin(index*2.1+layer)*.19, (2.15+layer*.55)*size, z + Math.cos(index*1.7+layer)*.16);
+        crown.scale.set(1.05,.92,.96); group.add(crown);
+      }
+      for (let leaf=0;leaf<4;leaf++) {
+        const frond = new THREE.Mesh(new THREE.ConeGeometry(.18*size,.92*size,5), physical('#5e9f5b', .9));
+        frond.position.set(x + Math.cos(leaf*Math.PI/2)*.73*size,2.55*size,z + Math.sin(leaf*Math.PI/2)*.73*size);
+        frond.rotation.z = Math.cos(leaf*Math.PI/2)*-.9;
+        frond.rotation.x = Math.sin(leaf*Math.PI/2)*.9;
+        group.add(frond);
+      }
+    });
+    // Beach rocks, pebbles and tufts break up the silhouette without cluttering the combat area.
+    for (let i=0;i<18;i++) {
+      const angle=i*2.399, radius=13.6+(i%4)*.78;
+      const rock=new THREE.Mesh(new THREE.DodecahedronGeometry(.42+(i%3)*.15,0),physical(i%2?'#777b70':'#8d8777',.96));
+      rock.position.set(Math.cos(angle)*radius,.12,Math.sin(angle)*radius); rock.scale.set(1.25,.72,.9); group.add(rock);
+    }
+    for (let i=0;i<48;i++) {
+      const angle=i*2.399, radius=7.1+(i%7)*.86, x=Math.cos(angle)*radius, z=Math.sin(angle)*radius;
+      for (let blade=0;blade<3;blade++) {
+        const grass=new THREE.Mesh(new THREE.ConeGeometry(.07,.48,4),physical(blade%2?'#78a95c':'#9ab96a',.98));
+        grass.position.set(x+Math.sin(blade*2+i)*.12,.18,z+Math.cos(blade*2+i)*.12);
+        grass.rotation.z=(blade-1)*.32; group.add(grass);
+      }
+    }
+    // Wooden practice dummies and a small fenced-off target lane.
+    for (const [x,z] of [[-6,-2],[6,-5],[-7,5]]) {
+      const post=new THREE.Mesh(new THREE.CylinderGeometry(.11,.14,2.05,8),physical('#795235',.86));
+      post.position.set(x,1.0,z); group.add(post);
+      const crossbar=new THREE.Mesh(new THREE.CylinderGeometry(.075,.075,1.45,8),physical('#9a6a43',.82));
+      crossbar.rotation.z=Math.PI/2; crossbar.position.set(x,1.72,z); group.add(crossbar);
+      const target=new THREE.Mesh(new THREE.CylinderGeometry(.42,.42,.12,32),physical('#e6d4ad',.82));
+      target.rotation.z=Math.PI/2; target.position.set(x,1.72,z+.08); group.add(target);
+      const bullseye=new THREE.Mesh(new THREE.CylinderGeometry(.22,.22,.125,32),physical('#b34d42',.7));
+      bullseye.rotation.z=Math.PI/2; bullseye.position.set(x,1.72,z+.16); group.add(bullseye);
+    }
+    // A simple timber sign anchors the location as a practice area.
+    const signPost=new THREE.Mesh(new THREE.CylinderGeometry(.10,.13,2.1,8),physical('#6a492f',.9));
+    signPost.position.set(-5.2,1.0,6.8); group.add(signPost);
+    const signBoard=new THREE.Mesh(new THREE.BoxGeometry(2.5,.82,.13),physical('#94633f',.86));
+    signBoard.position.set(-5.2,1.92,6.8); group.add(signBoard);
+    const signCanvas=document.createElement('canvas'); signCanvas.width=512; signCanvas.height=180;
+    const signCtx=signCanvas.getContext('2d');
+    signCtx.fillStyle='#ead5a8'; signCtx.fillRect(0,0,512,180);
+    signCtx.fillStyle='#493b2b'; signCtx.font='900 54px Arial'; signCtx.textAlign='center'; signCtx.textBaseline='middle';
+    signCtx.fillText('PRACTICE ISLAND',256,92);
+    const signTexture=new THREE.CanvasTexture(signCanvas); signTexture.colorSpace=THREE.SRGBColorSpace;
+    const signFace=new THREE.Mesh(new THREE.PlaneGeometry(2.38,.72),new THREE.MeshBasicMaterial({map:signTexture}));
+    signFace.position.set(-5.2,1.92,6.875); group.add(signFace);
+    cameraBase.x=7.4; cameraBase.y=7.2; cameraBase.z=18.5;
+    cameraTarget.x=0; cameraTarget.y=1.25; cameraTarget.z=.35;
   } else if (preset === 'floating-cubes') {
     makePlane('#141d2d', 38, 38, -1);
     const palette = ['#6e9b72', '#8b765a', '#687d91', '#a1a28a', sceneData.accent || '#a78bfa'];
@@ -1978,9 +2133,38 @@ function buildThreeWorld(sceneData) {
     for (const [x, z] of [[-3, -1], [3, 2], [-4, 5]]) addTree(x, z);
     for (let i = 0; i < 12; i++) makeCube(-5 + i * .9, 7 + Math.sin(i) * .35, -7 + (i % 3) * 2, '#d8e4e7', [1.1, .35, .55], { float: i * .5 });
   }
+  const actors = {};
+  let projectile = null;
+  if (preset === 'isle-practice') {
+    const beat = sceneData.isleBeat || 'overview';
+    const clips = {
+      overview: ['idle','idle'],
+      'hero-walk': ['walk','idle'],
+      'archer-reveal': ['idle','idle'],
+      'archer-shot': ['idle','disparo'],
+      'hero-dodge': ['sprintArmed','idle'],
+      'hero-counter': ['slash','idle'],
+      final: ['idle','idle']
+    }[beat] || ['idle','idle'];
+    actors.hero = createIsleActor('hero', [-1.65, 1.65], 2.35, 2.18, clips[0]);
+    actors.archer = createIsleActor('archer', [1.75, -1.65], -.78, 2.02, clips[1]);
+    if (beat === 'archer-shot' || beat === 'hero-dodge') {
+      projectile = new THREE.Group();
+      const wood = physical('#8b633e', .7);
+      const shaft = new THREE.Mesh(new THREE.CylinderGeometry(.025,.025,1.0,8),wood);
+      shaft.rotation.x=Math.PI/2; projectile.add(shaft);
+      const tip = new THREE.Mesh(new THREE.ConeGeometry(.075,.22,8),physical('#b8c0c4',.32,.55));
+      tip.rotation.x=Math.PI/2; tip.position.z=.59; projectile.add(tip);
+      for(const side of [-1,1]){
+        const feather=new THREE.Mesh(new THREE.BoxGeometry(.14,.018,.17),physical('#e2e0d2',.8));
+        feather.position.set(side*.045,0,-.43); feather.rotation.z=side*.28; projectile.add(feather);
+      }
+      projectile.visible=false; group.add(projectile);
+    }
+  }
   camera.position.set(cameraBase.x, cameraBase.y, cameraBase.z);
   camera.lookAt(cameraTarget.x, cameraTarget.y, cameraTarget.z);
-  return { scene, camera, group, renderer, sceneId: sceneData.id, cameraBase, cameraTarget };
+  return { scene, camera, group, renderer, sceneId: sceneData.id, cameraBase, cameraTarget, actors, projectile };
 }
 function renderThree(sceneData, localTime) {
   if (!state.threeWorld || state.threeWorld.sceneId !== sceneData.id) state.threeWorld = buildThreeWorld(sceneData);
@@ -2069,9 +2253,47 @@ function renderThree(sceneData, localTime) {
     cameraY = base.y + Math.sin(t * Math.PI) * 1.15;
   }
 
-  world.group.rotation.y = popcornPreset
+  const isleBeat = sceneData.preset === 'isle-practice' ? (sceneData.isleBeat || 'overview') : '';
+  if (isleBeat && world.actors?.hero && world.actors?.archer) {
+    const hero = world.actors.hero;
+    const archer = world.actors.archer;
+    const progress = Math.max(0, Math.min(1, localTime / Math.max(.1, duration)));
+    hero.mixer.setTime(hero.action && ['slash','attack','thrust'].includes(hero.clip?.name) ? Math.min(localTime, hero.clip.duration) : localTime);
+    archer.mixer.setTime(archer.action && archer.clip?.name === 'disparo' ? Math.min(localTime, archer.clip.duration) : localTime);
+    hero.root.position.copy(hero.start);
+    if (isleBeat === 'hero-walk') hero.root.position.x += Math.min(.72, progress * .9);
+    if (isleBeat === 'hero-dodge') {
+      const dodge = Math.max(0, Math.min(1, (localTime - .28) / 1.35));
+      hero.root.position.x -= dodge * 1.15;
+      hero.root.position.z += dodge * .9;
+    }
+    if (isleBeat === 'hero-counter') {
+      const approach = Math.max(0, Math.min(1, (localTime - .18) / 1.05));
+      hero.root.position.x += approach * 1.05;
+      hero.root.position.z -= approach * .65;
+    }
+    if (world.projectile && ['archer-shot','hero-dodge'].includes(isleBeat)) {
+      const flight = Math.max(0, Math.min(1, (localTime - .78) / 1.12));
+      world.projectile.visible = localTime >= .78 && flight < 1;
+      const start = new THREE.Vector3(archer.start.x, 1.56, archer.start.z + .22);
+      const end = new THREE.Vector3(hero.root.position.x + .2, 1.32, hero.root.position.z + .12);
+      const point = start.clone().lerp(end, flight);
+      point.y += Math.sin(flight * Math.PI) * .42;
+      world.projectile.position.copy(point);
+      world.projectile.lookAt(end);
+    }
+    const cameraFocus = isleBeat === 'hero-counter' || isleBeat === 'hero-dodge' ? hero.root.position : (isleBeat === 'archer-shot' || isleBeat === 'archer-reveal' ? archer.root.position : null);
+    if (cameraFocus) {
+      world.cameraTarget.x = THREE.MathUtils.lerp(0, cameraFocus.x, .24);
+      world.cameraTarget.y = THREE.MathUtils.lerp(1.25, 1.35, .24);
+      world.cameraTarget.z = THREE.MathUtils.lerp(.35, cameraFocus.z, .24);
+    } else {
+      world.cameraTarget.x = 0; world.cameraTarget.y = 1.25; world.cameraTarget.z = .35;
+    }
+  }
+  world.group.rotation.y = sceneData.preset === 'isle-practice' ? 0 : (popcornPreset
     ? Math.sin(localTime * .32) * .045
-    : localTime * ((motion === 'orbit-fast' || motion === 'sweep') ? .11 : (sceneData.preset === 'prototype-desk' ? .018 : .045));
+    : localTime * ((motion === 'orbit-fast' || motion === 'sweep') ? .11 : (sceneData.preset === 'prototype-desk' ? .018 : .045)));
   const fxTime = sceneData.preset === 'popcorn-burst' && localTime < .8 ? localTime * .42
     : sceneData.preset === 'popcorn-burst' ? .336 + (localTime - .8) * 1.12 : localTime;
   world.group.traverse((mesh) => {
